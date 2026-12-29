@@ -5,6 +5,35 @@ const { pathToFileURL } = require('node:url');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const root = path.resolve(__dirname, '..');
 
+async function verifyLeadUpRotations(page, jump, text) {
+  // Every slot of every phase: clock first, then its own feature to the end.
+  for (const [name, rem] of [['ahead', 216000], ['evening', 21600], ['last hour', 3600]]) {
+    const slots = await page.evaluate(s => showSchedule.leadUp(s).slots, rem);
+    // Start the days-ahead check one complete rotation before the 6 PM anchor.
+    const top = name === 'ahead' ? 21600 + 45 * slots.length : rem;
+    assert.deepEqual(slots.filter(s => s.type === 'editorial').map(s => s.editorialId),
+      ['artemis', 'worldcup', 'concerts', 'midterms', 'starbase'], name);
+    for (let i = 0; i < slots.length; i++) {
+      const start = top - 45 * i;
+      await jump(start - 1);
+      assert.equal(await page.evaluate(() => currentStage), 'clock', `${name} ${i}`);
+      for (const offset of [16, 44]) {
+        await jump(start - offset);
+        assert.deepEqual(await page.evaluate(() => [currentStage, lastSlotIndex]), [slots[i].type, i]);
+        assert.doesNotMatch(await text(), /glasses|toast|here’s to 2027/i);
+        assert.equal(await page.isVisible('#toast-art'), false);
+        if (slots[i].editorialId === 'concerts') {
+          assert.deepEqual(await page.locator('.editorial-content :is(h2,p):visible').allTextContents(), [
+            'Two Texas stages.', 'A. R. Rahman played Houston’s Jones Hall.', 'July 24–25, 2026',
+            'Shreya Ghoshal sang at Sugar Land’s Smart Financial Centre.', 'September 18, 2026'
+          ]);
+          assert.equal(await page.isVisible('#editorial-media-pane'), false);
+        }
+      }
+    }
+  }
+}
+
 async function verifyCreditLayout(page, credit) {
   for (const [width, height] of [[3840,2160], [1920,1080], [1366,768], [320,568], [568,320], [844,390]]) {
     await page.setViewportSize({ width, height });
@@ -38,25 +67,36 @@ async function verifyCreditLayout(page, credit) {
     const jump = async seconds => {
       await page.evaluate(s => setSimTime(s, true), seconds);
       await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+      // The incoming layer can still be hidden at the start of its crossfade.
+      await page.locator('.stage-layer.active').waitFor({ state: 'visible' });
     };
     const text = () => page.evaluate(() => document.querySelector('.stage-layer.active').innerText);
 
-    // Every slot of every phase: clock first, then its own feature to the end.
-    for (const [name, top] of [['ahead', 21600 + 450 * 430], ['evening', 21600], ['last hour', 3600]]) {
-      const slots = await page.evaluate(rem => showSchedule.leadUp(rem).slots, top - 1);
-      for (let i = 0; i < slots.length; i++) {
-        const start = top - 45 * i;
-        await jump(start - 1);
-        assert.equal(await page.evaluate(() => currentStage), 'clock', `${name} ${i}`);
-        for (const offset of [16, 44]) {
-          await jump(start - offset);
-          assert.deepEqual(await page.evaluate(() => [currentStage, lastSlotIndex]), [slots[i].type, i]);
-          assert.doesNotMatch(await text(), /glasses|toast|here’s to 2027/i);
-          assert.equal(await page.isVisible('#toast-art'), false);
-        }
-      }
-    }
+    await verifyLeadUpRotations(page, jump, text);
     console.log('PASS Every lead-up phase cycles all its slots and never toasts');
+
+    // The last appearance leaves a full clock shot before the 11:55 music cue.
+    for (const seconds of [360, 345.1, 315, 300.1]) {
+      await jump(seconds);
+      assert.equal(await page.evaluate(() => currentStage), 'clock', `T-${seconds}`);
+    }
+    for (const seconds of [345, 315.1]) {
+      await jump(seconds);
+      assert.match(await text(), /Two Texas stages\./);
+    }
+    const photos = page.locator('#concert-photos img:visible');
+    assert.deepEqual(await photos.evaluateAll(images => images.map(img => [
+      img.getAttribute('src'), img.complete && img.naturalWidth > 0, getComputedStyle(img).objectFit
+    ])), [['assets/rahman-jones-hall.jpg', true, 'cover'], ['assets/ghoshal-smart-financial-centre.jpg', true, 'cover']]);
+    assert.deepEqual(await page.locator('.story-date:visible').evaluateAll(dates =>
+      dates.map(date => getComputedStyle(date).color)), ['rgb(234, 179, 70)', 'rgb(234, 179, 70)']);
+    await jump(261);
+    assert.equal(await photos.count(), 0);
+    assert.equal(await page.locator('.story-date:visible').count(), 1);
+    assert.equal(await page.isVisible('#editorial-custom-img'), true);
+    assert.deepEqual(await page.evaluate(() => showSchedule.final.map(s => s.landmarkId || s.editorialId || s.kind)),
+      ['houston', 'artemis', 'spacecenter', 'worldcup', 'dallas', 'midterms', 'austin', 'starbase', 'sanantonio', 'ask']);
+    console.log('PASS One concert card per rotation, two local stage crops and separate gold dates, unchanged final slots');
 
     const subtitles = await page.evaluate(() =>
       [216000, 90000, 80000, 20000, 3000, 200].map(showSchedule.subtitle));
@@ -111,9 +151,9 @@ async function verifyCreditLayout(page, credit) {
         assert.ok(digit.bottom < cheer.top);
         assert.ok(cheer.left > 0 && cheer.right < width && cheer.bottom <= height);
       }
-      for (const seconds of [3535, 65, 14]) {
+      for (const seconds of [3535, 3255, 65, 14]) {
         await jump(seconds);
-        assert.ok(await page.evaluate(() => [...document.querySelectorAll('.stage-layer.active :is(h2,p,li)')]
+        assert.ok(await page.evaluate(() => [...document.querySelectorAll('.stage-layer.active :is(h2,p,li,#concert-photos img)')]
           .filter(el => el.offsetHeight).every(el => {
             const box = el.getBoundingClientRect();
             return box.top > 60 && box.bottom < innerHeight - 20 && box.left >= 0 && box.right <= innerWidth;
@@ -121,6 +161,18 @@ async function verifyCreditLayout(page, credit) {
       }
     }
     console.log('PASS Final-ten text clears the dial and rings; lead-up cards fit at four sizes');
+
+    await jump(330);
+    for (const [width, height] of [[375,667], [667,375], [390,844], [844,390]]) {
+      await page.setViewportSize({ width, height });
+      assert.ok(await page.evaluate(() => {
+        const box = selector => document.querySelector(selector).getBoundingClientRect();
+        const card = box('#editorial-card-container');
+        return box('.clock-pill-value').bottom < card.top && card.bottom < box('#mini-clock-badge').top &&
+          box('#second-concert .story-date').bottom <= card.bottom && box('#concert-photos').width > 0;
+      }), `concert card clears both clocks at ${width}x${height}`);
+    }
+    console.log('PASS Concert photos and both dates fit between the clocks in portrait and landscape');
 
     const credit = page.locator('.midnight-credit');
     await jump(0.1);

@@ -29,6 +29,8 @@
            assets/sanantonio.jpg
            assets/artemis.jpg
            assets/worldcup.jpg
+           assets/rahman-jones-hall.jpg
+           assets/ghoshal-smart-financial-centre.jpg
            assets/midterms.jpg
            assets/starbase.jpg
            assets/video1.mp4        (11:59:12 — Texas to the Stars)
@@ -939,10 +941,18 @@
         <div id="editorial-media-pane" class="editorial-media-pane hidden">
           <img id="editorial-custom-img" src="assets/artemis.jpg" alt="Illustrated Artemis II lunar flight" />
         </div>
+        <div id="concert-photos">
+          <img src="assets/rahman-jones-hall.jpg" alt="A. R. Rahman with the Houston Symphony on the Jones Hall stage" />
+          <img src="assets/ghoshal-smart-financial-centre.jpg" alt="Shreya Ghoshal singing under the stage lights at Smart Financial Centre" />
+        </div>
         <div class="editorial-content">
           <h2 id="editorial-headline" class="editorial-headline font-display">Humanity Returns to the Moon.</h2>
           <p id="editorial-body" class="editorial-body"></p>
           <p id="editorial-date" class="story-date"></p>
+          <div id="second-concert">
+            <p class="editorial-body"></p>
+            <p class="story-date"></p>
+          </div>
         </div>
       </div>
     </div>
@@ -1721,9 +1731,12 @@
     }
 
     function showEditorialSlot(slot) {
-      document.getElementById('editorial-date').textContent = slot.date;
+      const [first, second] = slot.shows || [slot];
       document.getElementById('editorial-headline').textContent = slot.headline;
-      document.getElementById('editorial-body').textContent = slot.body;
+      document.getElementById('editorial-body').textContent = first.body;
+      document.getElementById('editorial-date').textContent = first.date;
+      document.querySelector('#second-concert .editorial-body').textContent = second?.body || '';
+      document.querySelector('#second-concert .story-date').textContent = second?.date || '';
 
       // Optional real photo or poster pane for 2026 milestones
       const layoutEl = document.getElementById('editorial-layout');
@@ -1732,14 +1745,12 @@
       const editorialAsset = slot.editorialId ? customAssets.editorial[slot.editorialId] : null;
 
       document.getElementById('toast-art').hidden = Boolean(slot.editorialId);
+      layoutEl.classList.toggle('concerts', Boolean(slot.shows));
+      layoutEl.classList.toggle('has-media', Boolean(editorialAsset || slot.shows));
+      mediaPane.classList.toggle('hidden', !editorialAsset);
       if (editorialAsset) {
         mediaImg.src = editorialAsset;
         mediaImg.alt = `${slot.editorialId}: illustrated 2026 milestone`;
-        mediaPane.classList.remove('hidden');
-        layoutEl.classList.add('has-media');
-      } else {
-        mediaPane.classList.add('hidden');
-        layoutEl.classList.remove('has-media');
       }
 
 
