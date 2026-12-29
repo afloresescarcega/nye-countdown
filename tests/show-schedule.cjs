@@ -5,6 +5,25 @@ const { pathToFileURL } = require('node:url');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const root = path.resolve(__dirname, '..');
 
+async function verifyCreditLayout(page, credit) {
+  for (const [width, height] of [[3840,2160], [1920,1080], [1366,768], [320,568], [568,320], [844,390]]) {
+    await page.setViewportSize({ width, height });
+    const { lines, left, right, bottom, size } = await credit.evaluate(el => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const { left, right, bottom } = range.getBoundingClientRect();
+      const size = Number.parseFloat(getComputedStyle(el).fontSize);
+      return { lines: range.getClientRects().length, left, right, bottom, size };
+    });
+    assert.equal(lines, 1, `credit wraps at ${width}x${height}`);
+    assert.ok(left >= 0 && right <= width && bottom < height, `credit clipped at ${width}x${height}`);
+    assert.ok(size >= Math.max(16, Math.min(width, height) * .02), `credit too small at ${width}x${height}`);
+    const label = await page.locator('.location-pill').boundingBox();
+    const title = await page.locator('.midnight-title').boundingBox();
+    assert.ok(title.y >= label.y + label.height, `greeting overlaps header at ${width}x${height}`);
+  }
+}
+
 (async () => {
   const browser = await chromium.launch({ channel: 'chrome', headless: true });
   try {
@@ -102,6 +121,14 @@ const root = path.resolve(__dirname, '..');
       }
     }
     console.log('PASS Final-ten text clears the dial and rings; lead-up cards fit at four sizes');
+
+    const credit = page.locator('.midnight-credit');
+    await jump(0.1);
+    assert.equal(await credit.isVisible(), false);
+    await jump(0);
+    assert.match(await text(), /Here’s to all of us\.\nMade by Alex and Mishaal$/);
+    await verifyCreditLayout(page, credit);
+    console.log('PASS Midnight adds a single-line credit directly below the greeting');
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });
