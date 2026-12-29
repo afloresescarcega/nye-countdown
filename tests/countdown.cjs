@@ -13,7 +13,7 @@ function checked(name) { checks.push(name); console.log(`PASS ${name}`); }
 
 (async () => {
   const browser = await chromium.launch({ channel: 'chrome', headless: true,
-    args: ['--autoplay-policy=user-gesture-required'] });
+    args: ['--mute-audio', '--autoplay-policy=user-gesture-required'] });
   try {
     const context = await browser.newContext({ viewport: { width: 1920, height: 1080 }, offline: true });
     const page = await context.newPage();
@@ -22,13 +22,13 @@ function checked(name) { checks.push(name); console.log(`PASS ${name}`); }
     page.on('pageerror', error => errors.push(error.message));
     page.on('request', request => requests.push(request.url()));
     await page.goto(pathToFileURL(path.join(root, 'index.html')).href);
-    await page.waitForFunction(() => customAssets.midnightAudio && customAssets.videos.every(Boolean) &&
+    await page.waitForURL('**/lone-star-midnight-2027.html');
+    await page.waitForFunction(() => customAssets.videos.every(Boolean) &&
       Object.keys(customAssets.landmarks).length === 5 && Object.keys(customAssets.editorial).length === 4);
     assert.ok(page.url().endsWith('/lone-star-midnight-2027.html'));
-    assert.equal(await page.evaluate(() => customAssets.midnightAudio), 'assets/houston-jubilee.m4a');
     assert.equal(await page.evaluate(() => sound.ctx), null);
     await page.click('#btn-preview-window');
-    await page.waitForFunction(() => sound.ctx?.state === 'running');
+    await page.waitForFunction(() => sound.ctx?.state === 'running' && sound.buffer && sound.hit === 300);
     await page.waitForSelector('#welcome-overlay', { state: 'detached' });
     checked('Direct file://, offline assets, and audio unlock on welcome gesture');
 
@@ -140,114 +140,104 @@ function checked(name) { checks.push(name); console.log(`PASS ${name}`); }
     await page.waitForFunction(() => !elMotionVideo.paused);
     checked('Video seeks to the show offset and follows host pause/resume');
 
-    await jump(36.5);
-    await page.waitForFunction(() => sound.score?.loop);
-    await page.evaluate(() => { window.opening = sound.score; });
-    await page.waitForFunction(() => sound.score && !sound.score.loop);
-    assert.ok(await page.evaluate(() => opening === sound.score && sound.musicSources.size === 1));
-    checked('The overture leaves its loop without restarting or doubling the strings');
-
+    const waitForMusic = () => page.waitForFunction(() => sound.voice &&
+      Math.abs(sound.ctx.currentTime - sound.voice.start - (sound.hit - showRemaining)) < .15);
     await jump(5);
-    await page.waitForFunction(() => sound.musicSources.has(sound.score) && sound.sources.has(sound.strikes));
-    await page.evaluate(() => { window.percussion = sound.strikes; });
-    await page.click('#btn-music');
-    assert.ok(await page.evaluate(() => !sound.musicSources.size && sound.sources.has(percussion)));
-    await page.click('#btn-music');
-    await page.waitForFunction(() => sound.musicSources.has(sound.score));
-    assert.ok(await page.evaluate(() => percussion === sound.strikes && !sound.score.loop));
-    checked('Music toggles independently without restarting countdown percussion');
+    await waitForMusic();
     await page.click('#btn-play-pause');
     const frozen = await page.textContent('#finale-digit');
     await page.waitForTimeout(200);
     assert.equal(await page.textContent('#finale-digit'), frozen);
-    assert.equal(await page.evaluate(() => sound.sources.size), 0);
+    assert.equal(await page.evaluate(() => sound.voice), null);
     await page.click('#btn-play-pause');
-    await page.waitForFunction(() => sound.musicSources.has(sound.score) && sound.sources.has(sound.strikes));
-    checked('Finale pause holds the digit, stops voices, and resumes both orchestral parts');
+    await waitForMusic();
+    checked('Finale pause holds the digit and resumes the recording at the matching offset');
 
-    // Observe a complete real-time 10..1 finale, including its audio output.
-    await page.click('#btn-close-host');
+    // Observe a real-time rehearsal via the same shortcut used by the host.
+    await jump(10, true);
     await page.evaluate(() => {
       window.seenDigits = [];
-      window.midnightPlays = 0;
-      const old = sound.playMidnightTrack.bind(sound);
-      sound.playMidnightTrack = (...args) => { midnightPlays++; return old(...args); };
       const observer = new MutationObserver(() => {
         const d = elFinaleDigit.textContent;
         if (seenDigits.at(-1) !== d) seenDigits.push(d);
       });
       observer.observe(elFinaleDigit, { childList: true });
       const stream = sound.ctx.createMediaStreamDestination();
-      sound.output.connect(stream);
+      sound.master.connect(stream);
       window.finaleChunks = [];
       window.recorder = new MediaRecorder(stream.stream);
       recorder.ondataavailable = e => finaleChunks.push(e.data);
       recorder.start();
-      setSimTime(10);
     });
+    await page.click('#last-ten');
+    await waitForMusic();
+    await page.evaluate(() => { window.opening = sound.voice.source; });
+    assert.equal(await page.evaluate(() => hostBar.classList.contains('open')), false);
     await page.waitForFunction(() => elFinaleDigit.textContent === '7');
     await page.screenshot({ path: path.join(output, 'finale.png') });
-    await page.waitForFunction(() => currentStage === 'midnight' && !sound.media.paused, null, { timeout: 15000 });
+    await page.waitForFunction(() => currentStage === 'midnight', null, { timeout: 15000 });
     assert.deepEqual(await page.evaluate(() => seenDigits), ['10','9','8','7','6','5','4','3','2','1']);
-    assert.equal(await page.evaluate(() => midnightPlays), 1);
     assert.equal(await page.evaluate(() => getComputedStyle(stages.finale).opacity), '0');
     await page.screenshot({ path: path.join(output, 'midnight.png') });
+    await page.waitForFunction(() => showRemaining < -6);
+    assert.ok(await page.evaluate(() => sound.voice?.source === opening && !opening.loop));
     const recorded = await page.evaluate(async () => {
       await new Promise(resolve => { recorder.onstop = resolve; recorder.stop(); });
       return Array.from(new Uint8Array(await new Blob(finaleChunks).arrayBuffer()));
     });
-    fs.writeFileSync(path.join(output, 'finale-orchestra.webm'), Buffer.from(recorded));
-    checked('Real-time 10→1 appears in order; midnight fires once with local music');
+    assert.ok(recorded.length > 10000);
+    fs.writeFileSync(path.join(output, 'finale-soundtrack.webm'), Buffer.from(recorded));
+    checked('Last 10 seconds shows every digit and one uninterrupted recording across midnight');
 
     await page.keyboard.press('h');
     await page.click('#btn-play-pause');
-    const pausedTime = await page.evaluate(() => sound.media.currentTime);
+    const pausedTime = await page.evaluate(() => showRemaining);
     await page.waitForTimeout(150);
-    assert.equal(await page.evaluate(() => sound.media.paused), true);
-    assert.ok(Math.abs(await page.evaluate(() => sound.media.currentTime) - pausedTime) < 0.05);
+    assert.equal(await page.evaluate(() => sound.voice), null);
+    assert.equal(await page.evaluate(() => showRemaining), pausedTime);
     await page.click('#btn-play-pause');
-    await page.waitForFunction(() => !sound.media.paused);
+    await waitForMusic();
     await page.click('#btn-live-mode');
-    assert.deepEqual(await page.evaluate(() => [sound.media.paused, sound.media.currentTime, sound.sources.size]), [true,0,0]);
     await page.waitForFunction(() => currentStage === 'clock');
-    checked('Midnight pause/resume and Live stop/rewind immediately; no finale tails');
+    assert.equal(await page.evaluate(() => sound.voice), null);
+    checked('Midnight pause/resume and return to Live with no stale audio');
 
     for (const seconds of [285, 43, 5, -2]) {
-      await jump(-1); await page.waitForFunction(() => !sound.media.paused);
+      await jump(-1);
+      await waitForMusic();
       await jump(seconds, true);
-      assert.deepEqual(await page.evaluate(() => [sound.media.paused, sound.media.currentTime, sound.sources.size]), [true,0,0]);
+      assert.equal(await page.evaluate(() => sound.voice), null);
     }
-    await jump(-1); await page.waitForFunction(() => !sound.media.paused);
+    await jump(-1);
+    await waitForMusic();
     await page.click('#btn-step-back');
-    assert.equal(await page.evaluate(() => sound.media.currentTime), 0);
-    assert.equal(await page.evaluate(() => sound.media.paused), true);
-    checked('Reset/replay, backwards steps, and seeks cancel midnight music and pending audio');
+    await waitForMusic();
+    assert.equal(await page.evaluate(() => currentStage), 'finale');
+    await page.click('#btn-step-fwd');
+    await waitForMusic();
+    assert.equal(await page.evaluate(() => currentStage), 'midnight');
+    checked('Paused seeks silence the recording and steps across midnight re-cue it');
 
-    await jump(-1); await page.waitForFunction(() => !sound.media.paused);
     await page.click('#btn-mute');
-    assert.equal(await page.evaluate(() => sound.media.muted && sound.muted), true);
+    await page.waitForFunction(() => sound.muted && sound.master.gain.value < .001);
     await page.locator('#volume-slider').fill('0.35');
-    assert.deepEqual(await page.evaluate(() => [sound.muted, sound.media.muted, sound.media.volume]), [false,false,0.35]);
+    await page.waitForFunction(() => !sound.muted && Math.abs(sound.master.gain.value - .35) < .001);
     await page.locator('#volume-slider').fill('0');
+    assert.equal(await page.evaluate(() => sound.volume), 0);
     await page.click('#btn-mute'); await page.click('#btn-mute');
     assert.equal(await page.evaluate(() => sound.volume), 0.7);
     await page.click('#btn-music');
-    assert.equal(await page.evaluate(() => sound.media.paused && sound.musicSources.size === 0), true);
-    await page.click('#btn-music'); await page.waitForFunction(() => !sound.media.paused);
-    checked('Mute, zero-volume recovery, master volume, and independent Music control');
+    assert.equal(await page.evaluate(() => sound.voice), null);
+    await page.click('#btn-music');
+    await waitForMusic();
+    checked('Mute, zero-volume recovery, master volume and Music control');
 
     await page.evaluate(() => sound.ctx.suspend());
     await page.waitForSelector('#audio-retry:not(.hidden)');
-    await page.click('#audio-retry'); await page.waitForFunction(() => sound.ctx.state === 'running');
-    await page.evaluate(() => {
-      sound.stopAll(); window.realPlay = sound.media.play.bind(sound.media);
-      sound.media.play = () => Promise.reject(new DOMException('Blocked for test', 'NotAllowedError'));
-      midnightTriggered = false;
-    });
-    await page.waitForFunction(() => sound.mediaBlocked);
-    await page.evaluate(() => { sound.media.play = realPlay; });
-    await page.click('#audio-retry'); await page.waitForFunction(() => !sound.media.paused && !sound.mediaBlocked);
-    checked('Suspended AudioContext and blocked media expose a usable sound retry');
+    assert.equal(await page.evaluate(() => sound.voice), null);
+    await page.click('#audio-retry');
+    await waitForMusic();
+    checked('A suspended audio context can be re-enabled at the current position');
 
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await jump(43);
@@ -257,12 +247,12 @@ function checked(name) { checks.push(name); console.log(`PASS ${name}`); }
     assert.equal(await page.evaluate(() => elShockwaves.children.length), 0);
     await jump(-1);
     assert.equal(await page.evaluate(() => particles.length), 0);
-    await page.evaluate(() => { resetTransport(); customAssets.midnightAudio = null; customAssets.videos[0] = null; });
+    await page.evaluate(() => { resetTransport(); customAssets.videos[0] = null; });
     await jump(43); assert.equal(await page.evaluate(() => motionCanvas.classList.contains('hidden')), false);
-    await jump(-1); assert.ok(await page.evaluate(() => sound.sources.size) > 0);
+    await jump(-1); await waitForMusic();
     await page.click('#btn-live-mode');
-    assert.equal(await page.evaluate(() => sound.sources.size), 0);
-    checked('Reduced motion and missing video/music fallbacks keep working');
+    assert.equal(await page.evaluate(() => sound.voice), null);
+    checked('Reduced motion and missing video keep the soundtrack synchronized');
 
     assert.deepEqual(errors, []);
     assert.deepEqual(requests.filter(url => /^https?:/.test(url)), []);

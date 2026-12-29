@@ -20,7 +20,7 @@
 
     HOW TO HOST LOCALLY ON CHROMEBOOK (NO SERVER REQUIRED):
       1. Copy the whole folder, including scenes/, art-motion.js, show-schedule.js,
-         lead-up.js and show-layout.css.
+         lead-up.js, soundtrack.js and show-layout.css.
       2. Keep assets/ beside this file. Built-in artwork and media include
            assets/houston.jpg       (or .jpeg / .png)
            assets/spacecenter.jpg
@@ -33,10 +33,9 @@
            assets/starbase.jpg
            assets/video1.mp4        (11:59:12 — Texas to the Stars)
            assets/video2.mp4        (11:59:32 — Across the Lone Star State)
-           assets/houston-jubilee.m4a (GarageBand celebration mix)
-           assets/midnight.ogg      (original recording, used as fallback)
+           assets/triumphant-climax.js (pitch-preserved rehearsal music)
       3. Double-click the HTML file in ChromeOS Files to open in Chrome.
-      4. Press "H" anytime to open the Host Control Bar for dry runs & testing.
+      4. Press H to choose a local soundtrack and check its final hit time.
     ===========================================================================
   -->
 
@@ -984,7 +983,7 @@
       <p>New York can have its midnight.<br />This one’s ours.</p>
       <button id="btn-start-party" class="btn-primary">Start the party</button>
       <button id="btn-preview-window" class="btn-secondary">Stay in this window</button>
-      <p class="welcome-hint">Sound on. Press H for host controls.</p>
+      <p class="welcome-hint">Rehearsal music is ready. Press H to choose a track or adjust the timing.</p>
     </div>
   </div>
 
@@ -1014,6 +1013,7 @@
         <button data-jump="65" class="ctrl-btn jump-btn">11:58:55 (Final Min)</button>
         <button data-jump="19" class="ctrl-btn jump-btn">Toast</button>
         <button data-jump="13" class="ctrl-btn jump-btn">Replay finale</button>
+        <button data-jump="10" class="ctrl-btn jump-btn accent" id="last-ten" disabled>Last 10 seconds</button>
       </div>
       <div class="host-group">
         <button id="btn-open-assets" class="ctrl-btn accent">Drop-In Assets</button>
@@ -1031,9 +1031,9 @@
       </div>
 
       <div class="scrubber-wrap">
-        <span class="scrubber-label">11:55</span>
+        <span id="scrub-start" class="scrubber-label">11:55</span>
         <input id="show-scrubber" aria-label="Simulated show time" type="range" min="0" max="315" step="1" value="0" class="retro-slider" />
-        <span class="scrubber-label">12:00:15</span>
+        <span id="scrub-end" class="scrubber-label">12:00:15</span>
       </div>
 
       <div class="host-group">
@@ -1045,6 +1045,24 @@
         <output id="volume-value" for="volume-slider">70%</output>
       </div>
     </div>
+    <form id="track-form" class="host-row">
+      <input type="file" id="track-file" accept="audio/*" data-asset-type="audio" hidden />
+      <div class="host-group">
+        <button type="button" class="ctrl-btn accent" id="choose-track">Choose music</button>
+        <button type="button" class="ctrl-btn" id="use-fallback">Use fallback</button>
+      </div>
+      <div id="track-summary" aria-live="polite">
+        <strong id="track-name">No soundtrack selected</strong>
+        <div id="track-status">Choose a local file. The show stays silent until a hit time is set.</div>
+      </div>
+      <div class="host-group">
+        <label for="hit-time">Final hit</label>
+        <input id="hit-time" aria-describedby="track-status" autocomplete="off"
+          placeholder="m:ss.sss" spellcheck="false" disabled />
+        <button type="submit" id="apply-hit" class="ctrl-btn" disabled>Apply</button>
+        <button type="button" id="preview-start" class="ctrl-btn" disabled>Preview start</button>
+      </div>
+    </form>
   </aside>
 
   <!-- 13. DROP-IN ASSET TESTER MODAL -->
@@ -1080,21 +1098,14 @@
         </label>
       </div>
 
-      <div class="asset-section-title">Midnight Celebration Track</div>
-      <label class="asset-slot">
-        <span class="asset-slot-name">Houston Jubilee · GarageBand mix</span>
-        <span id="status-midnight-audio" class="asset-slot-status">Fallback: Offline Web Audio Fanfare + Fireworks</span>
-        <input type="file" accept="audio/*" data-asset-type="audio" data-asset-idx="0" class="hidden asset-input" />
-      </label>
+      <p class="asset-slot-status">Use Choose music in the host controls to set the soundtrack and final hit.</p>
     </div>
   </div>
 
-  <!-- Optional Custom Midnight Audio Element -->
-  <audio id="midnight-custom-audio" preload="auto"></audio>
-
   <script src="show-schedule.js"></script>
   <script src="lead-up.js"></script>
-  <script src="assets/orchestra.js"></script>
+  <script src="assets/triumphant-climax.js"></script>
+  <script src="soundtrack.js"></script>
   <script>
     /* =========================================================================
        1. CONFIGURATION — EDIT TIMING, TEXT, OR LOCAL ASSET FILENAMES HERE
@@ -1120,8 +1131,7 @@
       videos: [
         ['assets/video1.mp4', 'assets/video1.webm'],
         ['assets/video2.mp4', 'assets/video2.webm']
-      ],
-      midnightAudio: ['assets/houston-jubilee.m4a', 'assets/midnight.ogg', 'assets/midnight.mp3', 'assets/midnight.wav']
+      ]
     };
 
     // Durations in seconds. Copy and order for every phase live in show-schedule.js.
@@ -1133,8 +1143,7 @@
     const customAssets = {
       landmarks: {},
       editorial: {},
-      videos: [null, null],
-      midnightAudio: null
+      videos: [null, null]
     };
 
     /* =========================================================================
@@ -1191,13 +1200,6 @@
           updateAssetStatus(`status-video-${idx}`, `Auto-loaded: ${foundPath}`, true);
         });
       });
-
-      // Probe Midnight Audio
-      probeMediaElementList('audio', LOCAL_ASSETS.midnightAudio, (foundPath) => {
-        customAssets.midnightAudio = foundPath;
-        document.getElementById('midnight-custom-audio').src = foundPath;
-        updateAssetStatus('status-midnight-audio', `Auto-loaded: ${foundPath}`, true);
-      });
     }
 
     function updateAssetStatus(elId, text, isLoaded) {
@@ -1210,253 +1212,21 @@
     /* =========================================================================
        3. OFFLINE AUDIO ENGINE
        ========================================================================= */
-    class SoundEngine {
-      constructor() {
-        this.ctx = null;
-        this.masterGain = null;
-        this.volume = 0.7;
-        this.muted = false;
-        this.musicOn = true;
-        this.started = false;
-        this.sources = new Set();
-        this.voiceGains = new WeakMap();
-        this.musicSources = new Set();
-        this.stems = {};
-        this.score = null;
-        this.strikes = null;
-        this.audioMidnight = 0;
-        this.epoch = 0;
-        this.media = document.getElementById('midnight-custom-audio');
-        this.mediaBlocked = false;
-        this.primed = false;
-        this.priming = false;
-      }
+    const sound = new Soundtrack(updateAudioControls);
 
-      init() {
-        try {
-          if (!this.ctx) {
-            const AudioCtx = window.AudioContext || window.webkitAudioContext;
-            if (!AudioCtx) return;
-            this.ctx = new AudioCtx();
-            this.masterGain = this.ctx.createGain();
-            this.masterGain.gain.value = this.muted ? 0 : this.volume;
-            const limiter = this.ctx.createDynamicsCompressor();
-            limiter.threshold.value = -12;
-            limiter.knee.value = 12;
-            limiter.ratio.value = 6;
-            this.masterGain.connect(limiter);
-            limiter.connect(this.ctx.destination);
-            this.output = limiter;
-            // Local file pages cannot fetch adjacent audio into Web Audio in Chrome.
-            for (const [name, data] of Object.entries(window.orchestra ?? {})) {
-              const bytes = Uint8Array.from(atob(data), c => c.charCodeAt(0));
-              this.ctx.decodeAudioData(bytes.buffer).then(buffer => {
-                this.stems[name] = buffer;
-              }).catch(error => console.warn('Cannot decode orchestral part', name, error));
-            }
-            this.ctx.onstatechange = () => this.updateControls();
-          }
-          if (this.ctx.state !== 'running') {
-            this.ctx.resume().then(() => this.updateControls()).catch(() => this.updateControls());
-          }
-          this.updateControls();
-        } catch (err) {
-          console.warn('Web Audio unavailable:', err);
-        }
-      }
-
-      get ready() {
-        return this.started && this.ctx?.state === 'running' && !(simMode && simPaused) && !isScrubbing;
-      }
-
-      setVolume(val) {
-        this.volume = Math.max(0, Math.min(1, val));
-        if (this.volume > 0) this.muted = false;
-        this.syncVolume();
-      }
-
-      setMuted(m) {
-        this.muted = m;
-        if (!m && this.volume === 0) this.volume = 0.7;
-        this.syncVolume();
-      }
-
-      syncVolume() {
-        if (this.ctx && this.masterGain) {
-          this.masterGain.gain.setTargetAtTime(this.muted ? 0 : this.volume, this.ctx.currentTime, 0.03);
-        }
-        this.media.volume = this.volume;
-        this.media.muted = this.muted || !this.musicOn;
-        this.updateControls();
-      }
-
-      updateControls() {
-        const running = this.ctx?.state === 'running';
-        document.getElementById('btn-enable-audio').textContent = running && !this.mediaBlocked ? 'Sound ready' : 'Enable sound';
-        document.getElementById('audio-retry').classList.toggle('hidden', !this.started || (running && !this.mediaBlocked));
-        const mute = document.getElementById('btn-mute');
-        mute.textContent = this.muted ? 'Unmute' : 'Mute';
-        mute.setAttribute('aria-pressed', String(this.muted));
-        document.getElementById('volume-slider').value = this.volume;
-        document.getElementById('volume-value').textContent = `${Math.round(this.volume * 100)}%`;
-        const music = document.getElementById('btn-music');
-        music.textContent = this.musicOn ? 'Music on' : 'Music off';
-        music.setAttribute('aria-pressed', String(this.musicOn));
-      }
-
-      track(source, nodes = [], collection = this.sources) {
-        collection.add(source);
-        this.voiceGains.set(source, nodes.find(node => node instanceof GainNode));
-        source.addEventListener('ended', () => {
-          collection.delete(source);
-          source.disconnect();
-          nodes.forEach(node => node.disconnect());
-        }, { once: true });
-      }
-
-      stopSources(collection) {
-        for (const source of collection) {
-          try {
-            const now = this.ctx.currentTime;
-            const gain = this.voiceGains.get(source)?.gain;
-            if (gain) {
-              gain.cancelScheduledValues(now);
-              gain.setTargetAtTime(0, now, 0.008);
-            }
-            source.stop(now + 0.04);
-          } catch { /* Already ended. */ }
-        }
-        collection.clear();
-      }
-
-      stopVoices() {
-        this.stopSources(this.sources);
-        this.stopSources(this.musicSources);
-        this.score = null;
-        this.strikes = null;
-      }
-
-      stopAll() {
-        ++this.epoch; // Invalidates in-flight media promises and prime callbacks.
-        this.media.pause();
-        this.media.currentTime = 0;
-        this.priming = false;
-        this.mediaBlocked = false;
-        this.stopVoices();
-        this.syncVolume();
-      }
-
-      primeMedia() {
-        if (this.primed || this.priming || !customAssets.midnightAudio) return;
-        const epoch = this.epoch;
-        this.priming = true;
-        this.media.muted = true;
-        this.media.play().then(() => {
-          if (epoch !== this.epoch) return;
-          this.media.pause();
-          this.media.currentTime = 0;
-          this.primed = true;
-        }).catch(() => { /* A later gesture can retry; Web Audio remains available. */ }).finally(() => {
-          if (epoch !== this.epoch) return;
-          this.priming = false;
-          this.syncVolume();
-        });
-      }
-
-      playMidnightTrack(offset = 0) {
-        if (!this.musicOn || !customAssets.midnightAudio) return;
-        const epoch = ++this.epoch;
-        this.priming = false;
-        this.syncVolume();
-        if (Number.isFinite(this.media.duration) && offset >= this.media.duration) return;
-        this.media.currentTime = Math.max(0, offset);
-        this.media.play().then(() => {
-          if (epoch !== this.epoch) return;
-          this.mediaBlocked = false;
-          this.updateControls();
-        }).catch(error => {
-          if (epoch !== this.epoch || error.name === 'AbortError') return;
-          this.mediaBlocked = true;
-          this.updateControls();
-        });
-      }
-
-      playStem(buffer, collection, offset, level) {
-        const source = this.ctx.createBufferSource();
-        source.buffer = buffer;
-        const gain = this.ctx.createGain();
-        gain.gain.value = level;
-        source.connect(gain);
-        gain.connect(this.masterGain);
-        this.track(source, [gain], collection);
-        source.start(this.ctx.currentTime + Math.max(0, -offset), Math.max(0, offset));
-        return source;
-      }
-
-      updateMusic(remSec) {
-        if (!this.ready || remSec <= -2) return;
-        const now = this.ctx.currentTime;
-        // Bar 14 starts the ten-count. Repeat bars 1–13 until the final pass.
-        const loop = 26;
-        const elapsed = 36 - remSec;
-        const offset = elapsed < 0 ? ((elapsed % loop) + loop) % loop : elapsed;
-        const deadline = now + remSec;
-        // Re-cue after sleep, a clock correction or an interrupted audio context.
-        if ((this.score || this.strikes) && Math.abs(deadline - this.audioMidnight) > .2) this.stopVoices();
-        if (!this.score && !this.strikes) this.audioMidnight = deadline;
-
-        if (this.musicOn && this.stems.score && offset < this.stems.score.duration) {
-          const level = .32 + .42 * Math.max(0, Math.min(1, 1 - Math.ceil(remSec) / 60));
-          if (!this.score) {
-            this.score = this.playStem(this.stems.score, this.musicSources, offset, level);
-            this.score.loopEnd = loop;
-            this.score.loop = elapsed < 0;
-          }
-          // Release the loop well inside bar one, away from the wrap point.
-          if (elapsed > .25) this.score.loop = false;
-          if (this.scoreLevel !== level) {
-            this.voiceGains.get(this.score).gain.setTargetAtTime(level, now, .12);
-            this.scoreLevel = level;
-          }
-        }
-        if (!this.strikes && this.stems.strikes && remSec <= 12) {
-          this.strikes = this.playStem(this.stems.strikes, this.sources, 10 - remSec, .66);
-        }
-      }
-
-      playMidnightFanfare() {
-        if (!this.ready || this.muted) return;
-        for (const delay of [0, .51, .96]) this.playFireworkBurst(.18, delay);
-      }
-
-      // Firework burst sound
-      playFireworkBurst(level = .24, delay = 0) {
-        if (!this.ready || this.muted) return;
-        const now = this.ctx.currentTime + delay;
-        const bufferSize = Math.floor(this.ctx.sampleRate * 0.85);
-        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
-        const data = buffer.getChannelData(0);
-        for (let i = 0; i < bufferSize; i++) {
-          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (this.ctx.sampleRate * 0.17));
-        }
-        const noise = this.ctx.createBufferSource();
-        noise.buffer = buffer;
-        const filter = this.ctx.createBiquadFilter();
-        filter.type = 'lowpass';
-        filter.frequency.setValueAtTime(700 + Math.random() * 450, now);
-        filter.frequency.exponentialRampToValueAtTime(95, now + 0.7);
-        const gain = this.ctx.createGain();
-        gain.gain.setValueAtTime(level, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.8);
-        noise.connect(filter);
-        filter.connect(gain);
-        gain.connect(this.masterGain);
-        this.track(noise, [filter, gain]);
-        noise.start(now);
-      }
+    function updateAudioControls() {
+      const running = sound.ctx?.state === 'running';
+      document.getElementById('btn-enable-audio').textContent = running ? 'Sound ready' : 'Enable sound';
+      document.getElementById('audio-retry').classList.toggle('hidden', !sound.started || running);
+      const mute = document.getElementById('btn-mute');
+      mute.textContent = sound.muted ? 'Unmute' : 'Mute';
+      mute.setAttribute('aria-pressed', String(sound.muted));
+      document.getElementById('volume-slider').value = sound.volume;
+      document.getElementById('volume-value').textContent = Math.round(sound.volume * 100) + '%';
+      const music = document.getElementById('btn-music');
+      music.textContent = sound.musicOn ? 'Music on' : 'Music off';
+      music.setAttribute('aria-pressed', String(sound.musicOn));
     }
-
-    const sound = new SoundEngine();
 
     /* =========================================================================
        4. MID-CENTURY BACKGROUND CANVAS (Atomic Starbursts + Retro Fireworks)
@@ -1470,7 +1240,6 @@
     const particles = [];
     let isMidnightMode = false;
     let isFinaleAccelerate = false;
-    let lastFireworkSound = 0;
 
     const RETRO_PALETTE = ['#eab346', '#f6ecd4', '#d45c36', '#3d8b96'];
 
@@ -1556,11 +1325,6 @@
           color,
           size: i % 2 === 0 ? 3.2 : 2.1
         });
-      }
-      const secondsAfterMidnight = simMode ? -simRemainingSec : (Date.now() - TARGET_MIDNIGHT_MS) / 1000;
-      if (sound.ready && secondsAfterMidnight < 15 && performance.now() - lastFireworkSound > 650) {
-        lastFireworkSound = performance.now();
-        sound.playFireworkBurst();
       }
     }
 
@@ -1882,7 +1646,6 @@
 
     function switchStage(name) {
       if (currentStage === name) return;
-      if (currentStage === 'midnight' && name !== 'midnight') sound.stopAll();
       currentStage = name;
       document.body.dataset.stage = name;
       Object.entries(stages).forEach(([k, el]) => el.classList.toggle('active', k === name));
@@ -2044,13 +1807,13 @@
       }
 
       showRemaining = remSec;
-      sound.updateMusic(remSec);
+      if (!simPaused && !isScrubbing) sound.sync(remSec);
       const formatted = formatCountdown(remSec);
       elMainDigits.textContent = formatted;
       elMiniDigits.textContent = formatted;
       elLocalTime.textContent = formatHoustonLocalTime(currentHoustonMs);
 
-      if (!isScrubbing && remSec <= 300 && remSec >= -15) {
+      if (!isScrubbing) {
         elScrubber.value = Math.round(300 - remSec);
       }
 
@@ -2070,20 +1833,17 @@
         isMidnightMode = true;
         isFinaleAccelerate = false;
         switchStage('midnight');
-        if (!midnightTriggered && sound.ready) {
+        if (!midnightTriggered && sound.started && !simPaused && !isScrubbing) {
           midnightTriggered = true;
-          sound.playMidnightFanfare();
           spawnFirework(bgW * 0.28, bgH * 0.28);
           spawnFirework(bgW * 0.72, bgH * 0.26);
           spawnFirework(bgW * 0.5, bgH * 0.2);
-          sound.playMidnightTrack(Math.max(0, -remSec));
           if (!reducedMotion.matches) {
             for (let i = 0; i < 7; i++) spawnFirework(bgW * (0.1 + i * 0.13), bgH * (0.15 + (i % 3) * 0.1));
           }
         }
       } else {
         isMidnightMode = false;
-        if (midnightTriggered) sound.stopAll();
         midnightTriggered = false;
 
         // Longer rotations throughout the evening, then one pass from T-300 to T-60.
@@ -2113,9 +1873,6 @@
             else showEditorialSlot(slot);
           }
           if (currentStage === 'leadup') leadUpCard.update(currentHoustonMs);
-          if (secChanged && Math.floor(phase) === clockTime + 1 && sound.ready) {
-            sound.playFireworkBurst(early ? .09 : .17);
-          }
         }
         // PHASE 3: THE FINAL MINUTE (11:59:00 to 12:00:00)
         else {
@@ -2198,15 +1955,11 @@
     function enableSound() {
       sound.started = true;
       sound.init();
-      if (currentStage === 'midnight' && midnightTriggered && !simPaused) {
-        sound.playMidnightTrack(Math.max(0, (simMode ? -simRemainingSec : (Date.now() - TARGET_MIDNIGHT_MS) / 1000)));
-      } else {
-        sound.primeMedia();
-      }
     }
 
     function dismissWelcome(goFullscreen) {
       enableSound();
+      if (!sound.selection) loadTrack(Soundtrack.fallback);
       requestWakeLock();
       if (goFullscreen) toggleFullscreen();
       const overlay = document.getElementById('welcome-overlay');
@@ -2216,7 +1969,6 @@
 
     document.getElementById('btn-enable-audio').addEventListener('click', enableSound);
     document.getElementById('audio-retry').addEventListener('click', enableSound);
-    window.addEventListener('art-celebrate', () => { sound.init(); sound.playFireworkBurst(.16); });
     document.getElementById('btn-start-party').addEventListener('click', () => dismissWelcome(true));
     document.getElementById('btn-preview-window').addEventListener('click', () => dismissWelcome(false));
 
@@ -2239,7 +1991,7 @@
 
     // Simulation & Transport Controls
     function resetTransport() {
-      sound.stopAll();
+      sound.stop();
       elMotionVideo.pause();
       elMotionVideo.currentTime = 0;
       activeMotionIdx = null;
@@ -2285,20 +2037,20 @@
     });
 
     document.querySelectorAll('.jump-btn').forEach(btn => {
-      btn.addEventListener('click', () => setSimTime(Number(btn.dataset.jump)));
+      btn.addEventListener('click', () => {
+        setSimTime(Number(btn.dataset.jump));
+        if (btn.id === 'last-ten') toggleHostBar(false);
+      });
     });
 
     document.getElementById('btn-play-pause').addEventListener('click', () => {
       if (!simMode) setSimTime(300);
       simPaused = !simPaused;
       if (simPaused) {
-        ++sound.epoch;
-        sound.media.pause();
-        sound.stopVoices();
+        sound.stop();
         elMotionVideo.pause();
       } else {
         sound.init();
-        if (currentStage === 'midnight' && midnightTriggered) sound.playMidnightTrack(-simRemainingSec);
         if (!reducedMotion.matches && currentStage === 'motion' && !elMotionVideo.classList.contains('hidden')) {
           elMotionVideo.play().catch(() => {});
         }
@@ -2314,11 +2066,13 @@
     });
 
     elScrubber.addEventListener('pointerdown', () => { isScrubbing = true; resetTransport(); });
-    window.addEventListener('pointerup', () => {
+    function finishScrub() {
       if (!isScrubbing) return;
       isScrubbing = false;
       lastWholeSecond = -999;
-    });
+    }
+    window.addEventListener('pointerup', finishScrub);
+    window.addEventListener('pointercancel', finishScrub);
     elScrubber.addEventListener('input', e => setSimTime(300 - Number(e.target.value), simMode && simPaused));
     document.getElementById('btn-fullscreen').addEventListener('click', toggleFullscreen);
 
@@ -2332,15 +2086,86 @@
       sound.setMuted(!sound.muted);
     });
     document.getElementById('btn-music').addEventListener('click', () => {
-      sound.musicOn = !sound.musicOn;
-      sound.stopSources(sound.musicSources);
-      sound.score = null;
-      if (!sound.musicOn) sound.media.pause();
-      else if (currentStage === 'midnight' && midnightTriggered && !simPaused) {
-        sound.playMidnightTrack(Math.max(0, simMode ? -simRemainingSec : (Date.now() - TARGET_MIDNIGHT_MS) / 1000));
-      }
-      sound.syncVolume();
+      sound.init();
+      sound.setMusic(!sound.musicOn);
     });
+
+    const trackFile = document.getElementById('track-file');
+    const trackName = document.getElementById('track-name');
+    const trackStatus = document.getElementById('track-status');
+    const hitTime = document.getElementById('hit-time');
+    const applyHit = document.getElementById('apply-hit');
+    const previewStart = document.getElementById('preview-start');
+    const cueClock = new Intl.DateTimeFormat('en-US', {
+      timeZone: 'America/Chicago', hour: 'numeric', minute: '2-digit', second: '2-digit',
+      fractionalSecondDigits: 3, hour12: true
+    });
+
+    function trackTime(seconds) {
+      const ms = Math.round(seconds * 1000);
+      return Math.floor(ms / 60000) + ':' + ((ms % 60000) / 1000).toFixed(3).padStart(6, '0');
+    }
+
+    function parseHit(value) {
+      const match = /^(?:(\d+):([0-5]\d)|([0-9]+))(\.\d{1,3})?$/.exec(value.trim());
+      if (!match) return NaN;
+      return Number(match[1] ?? 0) * 60 + Number(match[2] ?? match[3]) + Number(match[4] ?? 0);
+    }
+
+    function showCue() {
+      const { buffer, hit } = sound;
+      const tail = hit === null ? 0 : buffer.duration - hit;
+      hitTime.value = hit === null ? '' : trackTime(hit);
+      hitTime.disabled = applyHit.disabled = !buffer;
+      previewStart.disabled = hit === null;
+      document.getElementById('last-ten').disabled = hit === null;
+      // The show still uses T−300 as zero. Extend the rehearsal range in either direction.
+      const lead = Math.max(300, Math.ceil(hit ?? 0));
+      const end = Math.max(15, Math.ceil(tail));
+      elScrubber.min = 300 - lead;
+      elScrubber.max = 300 + end;
+      const label = remaining => formatHoustonLocalTime(TARGET_MIDNIGHT_MS - remaining * 1000).split(/\s/)[0];
+      document.getElementById('scrub-start').textContent = label(lead);
+      document.getElementById('scrub-end').textContent = label(-end);
+      if (hit === null) return;
+      const start = cueClock.format(TARGET_MIDNIGHT_MS - Math.round(hit * 1000));
+      const shift = hit === 300 ? '' : ` · ${Math.abs(300 - hit).toFixed(3)} s ${hit > 300 ? 'before' : 'after'} 11:55`;
+      trackStatus.textContent = `Starts ${start}${shift} · ${tail.toFixed(3)} s after midnight`;
+    }
+
+    async function loadTrack(file) {
+      hitTime.setCustomValidity('');
+      trackName.textContent = file.name;
+      trackStatus.textContent = 'Reading local recording…';
+      const loading = sound.load(file);
+      showCue();
+      if (!await loading) return;
+      if (!sound.buffer) {
+        trackStatus.textContent = 'Could not decode this file. Choose another recording.';
+        return;
+      }
+      trackName.textContent = `${file.name} · ${trackTime(sound.buffer.duration)}`;
+      if (sound.hit === null) trackStatus.textContent = 'Enter the final hit as m:ss.sss or seconds, then apply.';
+      showCue();
+    }
+    document.getElementById('choose-track').addEventListener('click', () => trackFile.click());
+    document.getElementById('use-fallback').addEventListener('click', () => loadTrack(Soundtrack.fallback));
+    trackFile.addEventListener('change', () => {
+      const file = trackFile.files[0];
+      trackFile.value = '';
+      if (file) loadTrack(file);
+    });
+    document.getElementById('track-form').addEventListener('submit', event => {
+      event.preventDefault();
+      if (!sound.setHit(parseHit(hitTime.value))) {
+        hitTime.setCustomValidity('Enter a time inside the recording, in m:ss.sss or seconds.');
+        hitTime.reportValidity();
+        return;
+      }
+      showCue();
+    });
+    hitTime.addEventListener('input', () => hitTime.setCustomValidity(''));
+    previewStart.addEventListener('click', () => setSimTime(sound.hit + 3));
 
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden && sound.started) requestWakeLock();
@@ -2392,13 +2217,6 @@
           const idx = Number(e.target.dataset.assetIdx);
           customAssets.videos[idx] = url;
           updateAssetStatus(`status-video-${idx}`, `Loaded: ${file.name}`, true);
-        } else if (type === 'audio') {
-          sound.stopAll();
-          midnightTriggered = false;
-          customAssets.midnightAudio = url;
-          sound.media.src = url;
-          sound.primed = false;
-          updateAssetStatus('status-midnight-audio', `Loaded: ${file.name}`, true);
         }
       });
     });

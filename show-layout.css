@@ -1,6 +1,14 @@
 /* Layout for the lead-up cards, the toast and the final ten.
    Loaded after the page's own styles. Scene artwork is not styled here. */
 
+/* Host soundtrack controls */
+#track-summary { flex: 1 1 290px; min-width: 0; font-size: 12px; line-height: 1.5; }
+#track-name { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#track-status { color: var(--cream-muted); font-variant-numeric: tabular-nums; }
+#hit-time { width: 102px; padding: 6px 9px; font: 13px var(--font-mono); color: var(--cream);
+  background: var(--bg-navy-deep); border: 1px solid var(--panel-border); border-radius: 6px; }
+#track-form :disabled { opacity: .55; cursor: default; }
+
 /* Lead-up cards */
 #leadup-card { width: min(1500px, 88vw); text-align: center; }
 .leadup-headline { margin: 0; font-size: clamp(2.2rem, min(6vw, 11vh), 7.5rem); font-weight: 400;

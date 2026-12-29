@@ -2,7 +2,7 @@
 
 A local, interactive TV countdown for a Texas New Year’s Eve party. Celebrate **Houston’s midnight on January 1, 2027**: `2027-01-01T00:00:00-06:00` / `06:00 UTC`. New York’s midnight is an hour early. Live display uses `America/Chicago`; the computer clock must be correct.
 
-Open `lone-star-midnight-2027.html` directly in Chrome with `assets/`, `scenes/`, `art-motion.js`, `show-schedule.js`, `lead-up.js` and `show-layout.css` beside it. No server, account, remote font, CDN, or network connection is needed. Start the party to enable sound/fullscreen; window mode also unlocks audio. Press **H** for host controls, simulation, volume/mute, music, and local asset selection. **Replay finale** starts 13 seconds before midnight; **Live Houston Time** restores the real clock. Escape closes host/asset panels.
+Open `lone-star-midnight-2027.html` directly in Chrome with `assets/`, `scenes/`, `art-motion.js`, `show-schedule.js`, `soundtrack.js`, `lead-up.js` and `show-layout.css` beside it. No server or network connection is needed. Both welcome buttons enable audio. For a quick rehearsal, click **Stay in this window**, press **H**, then choose **Last 10 seconds**. This hides the controls and plays through the entire ending. **Replay finale** gives three extra seconds of lead-in. Press **H** and choose **Live Houston Time** to return to the real clock. Escape closes the controls.
 
 Mishaal deliberately chose the existing celebratory Texas illustrations as New Year’s art with less “AI slop.” Preserve those exact files, colors, details, and full 16:9 framing. Do not switch to real-world photography without a new request. The show runs hands-free. Before 11:55 PM, `PRE_SHOW` alternates a 15-second clock with a 30-second feature. The next four minutes use ten 6-second clocks and 18-second features. The final minute keeps the two films, then the toast, the ten-second countdown and the midnight release.
 
@@ -28,11 +28,24 @@ In `studio.js`, a camera projects a point from the opening 1200 × 675 view at a
 
 Keep copy short enough to read from the couch. Use one headline and one sentence, with no “Texas travel poster” eyebrows or rendering labels. Keep all four milestone subjects. The final ten seconds should build into a bombastic Houston celebration. Reduced motion keeps static artwork and clear numerals.
 
-## Audio
+## Soundtrack rehearsal
 
-The overture was performed with GarageBand Musical Typing using String Ensemble, Full Brass and Orchestral Kit at 120 BPM. Bars 1–13 repeat until the last 36 seconds. The final pass grows louder, with ten concert bass drum strokes starting at bar 14 and a cymbal at bar 19. The supplied orchestral recording takes over at midnight in `assets/houston-jubilee.m4a`, with the original `assets/midnight.ogg` as fallback. There is no added backing beat.
+The bundled rehearsal is **Triumphant Climax · Midnight Toast**. It starts at 11:55 PM Houston time. The last orchestral attack is at 5:00 in the recording. A quieter, original 40-second orchestral coda enters under that chord's natural decay and resolves at 12:00:40. Midnight changes the visuals while the same audio source keeps playing. The films stay muted and the fireworks, art interactions and digits are silent. The old recordings and percussion remain on disk but the player never loads them.
 
-The editable `music-work/Overture.band` and 24-bit WAV exports stay local. Export the selected 19-bar range separately for strings with brass and for solo percussion. `assets/orchestra.js` packages the Opus audio as base64 so Chrome can decode it directly over `file://`. The score fades from 36.25 to 36.87 seconds. The percussion starts at 26 seconds in the project and runs for 12 seconds. Music can be disabled independently of effects. Master volume and mute affect both. Seeking, pausing or returning to Live cancels scheduled playback.
+Press **H → Choose music** to audition a local replacement. The player recognizes these specific exports by their file contents. For any other recording, enter **Final hit** as minutes and seconds or decimal seconds (for example, `4:55.614` or `295.614`), then press **Apply**. Until then the replacement stays silent. **Preview start** jumps to three seconds before the first sample. The controls show the start time and full tail length. **Use fallback** restores the rehearsal mix. Selections and manual changes last until reload.
+
+| Recording | Hit in file | Houston start (PM) | File time after midnight |
+| --- | --- | --- | --- |
+| Original Triumphant Climax | 4:55.614 | 11:55:04.386 | 4.642 s |
+| Pitch preserved, 0.95× | 5:11.171 | 11:54:48.829 | 4.888 s |
+| Pitch preserved, 0.98538× | 5:00.000 | 11:55:00.000 | 4.711 s |
+| Midnight Toast rehearsal | 5:00.000 | 11:55:00.000 | 40.000 s |
+
+The first three tails mostly contain reverberation. The 0.98538× recording drops about 20 dB in the first second and 39 dB by the second, measured in 100 ms windows. The rehearsal mix preserves the first five minutes of that WAV and adds a softer E-flat major ending made with Sound. The hit was measured from the final attack in the waveform and checked by ear. The slowed WAVs use offline Rubber Band R3 pitch preservation. The player runs each finished file at its native rate.
+
+The start offset from 11:55 equals `300 − hitSeconds`. A positive offset starts later. At any point, the desired file position is `hitSeconds − secondsUntilMidnight`. The player decodes the recording in advance, schedules the first sample on the Web Audio clock, and uses the same position calculation for late arrivals, simulation, seeking, resume and return to live time. It uses the browser's output timestamps when available. Check the computer clock and rehearse with the actual TV and speakers, which may introduce their own delay.
+
+`assets/triumphant-climax.js` packages a stereo 48 kHz Opus copy as base64 so the folder works in Chrome over `file://`. Keep it with `soundtrack.js`, which holds the measured file digests and cue times. For a replacement export, verify the final decoded audio again before assigning a preset. Full-resolution masters and work files stay local.
 
 ## Milestone source review — December 29, 2026
 
@@ -51,6 +64,8 @@ The tests use **already installed** Playwright and system Chrome, directly over 
 
 - `node tests/scenes.cjs` checks opaque frame coverage, independent motion, depth separation, repeatable seeking, hull clearance, full-frame panorama, fallback media and skyline clearance through 4K.
 - `node tests/show-schedule.cjs` checks all show phases, lead-up cards and final-minute layout.
-- `node tests/countdown.cjs` exercises offline playback, host controls, audio and the midnight transition. It writes screenshots, a recording of the orchestral countdown and results to a temporary folder. Set `NYE_TEST_OUTPUT` to choose one.
+- `node tests/countdown.cjs` exercises offline playback, host controls, audio and the midnight transition. It writes screenshots, a recording across midnight and results to a temporary folder. Set `NYE_TEST_OUTPUT` to choose one.
+- `node tests/soundtrack.cjs` checks the measured cue, audible continuation, custom tracks, late joins, seeking and absence of extra audio sources.
+- `node tests/rehearsal.cjs` runs the full show from 11:54:52 through the end of the music in about six minutes. Only its isolated page's clock changes. It checks one continuous source, the digits, timing drift and the audible ending.
 
 Commit, push, and GitHub Pages publication are authorized after testing. `index.html` directs the site root to the countdown; `.nojekyll` serves the project as static files. Keep the supplied media unchanged. Sonar’s secrets check passed, but code analysis was **skipped because the Vortex backend is unavailable**; no SonarScanner workflow/configuration exists in this project. This is not a clean Sonar analysis result.
