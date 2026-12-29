@@ -9,7 +9,7 @@
     ===========================================================================
     LONE STAR MIDNIGHT — HOUSTON NYE 2027 (OFFLINE CHROMEBOOK EDITION)
     ===========================================================================
-    100% self-contained single HTML file (zero external CDN or font requests).
+    Self-contained offline folder (zero external CDN or font requests).
     Styled in the Option A Vintage 1960s Mid-Century Texas Travel Poster palette:
       - Midnight Navy:   #0e2235
       - Deep Slate Navy: #15314a
@@ -19,19 +19,20 @@
       - Muted Turquoise: #3d8b96
 
     HOW TO HOST LOCALLY ON CHROMEBOOK (NO SERVER REQUIRED):
-      1. Save this file as "lone-star-midnight-2027.html" inside a folder.
-      2. Create an "assets" subfolder right next to it and drop in your files:
+      1. Copy the whole folder, including scenes/, art-motion.js, show-schedule.js,
+         lead-up.js and show-layout.css.
+      2. Keep assets/ beside this file. Built-in artwork and media include
            assets/houston.jpg       (or .jpeg / .png)
            assets/spacecenter.jpg
            assets/dallas.jpg
            assets/austin.jpg
            assets/sanantonio.jpg
-           assets/artemis.jpg       (optional real NASA photo on Artemis II card)
-           assets/worldcup.jpg      (optional photo/poster on World Cup card)
-           assets/midterms.jpg      (optional photo/poster on Midterms card)
-           assets/starbase.jpg      (optional photo/poster on Starbase card)
+           assets/artemis.jpg
+           assets/worldcup.jpg
+           assets/midterms.jpg
+           assets/starbase.jpg
            assets/video1.mp4        (11:59:12 — Texas to the Stars)
-           assets/video2-pullback.mp4 (11:59:32 — Across the Lone Star State)
+           assets/video2.mp4        (11:59:32 — Across the Lone Star State)
            assets/houston-jubilee.m4a (GarageBand celebration mix)
            assets/midnight.ogg      (original recording, used as fallback)
       3. Double-click the HTML file in ChromeOS Files to open in Chrome.
@@ -1118,7 +1119,7 @@
       },
       videos: [
         ['assets/video1.mp4', 'assets/video1.webm'],
-        ['assets/video2-pullback.mp4', 'assets/video2.mp4', 'assets/video2.webm']
+        ['assets/video2.mp4', 'assets/video2.webm']
       ],
       midnightAudio: ['assets/houston-jubilee.m4a', 'assets/midnight.ogg', 'assets/midnight.mp3', 'assets/midnight.wav']
     };
@@ -1564,6 +1565,7 @@
     }
 
     let showRemaining = 0;
+    let clockProgress = 0;
     let lastBackdropTime = null;
     function drawBgLoop() {
       if (simPaused && lastBackdropTime === showRemaining) {
@@ -1611,7 +1613,7 @@
         drawAtomicBurst(bgCtx, b.x, b.y, b.r, b.rays, b.color, a, b.phase * 0.25);
       }
 
-      window.drawShowArt?.(bgCtx, bgW, bgH, currentStage, showRemaining);
+      window.drawShowArt?.(bgCtx, bgW, bgH, currentStage, showRemaining, clockProgress);
       if (isMidnightMode) {
         if (sound.started && !reducedMotion.matches && Math.random() < 0.025) {
           spawnFirework(bgW * (0.14 + Math.random() * 0.72), bgH * (0.14 + Math.random() * 0.38));
@@ -2006,6 +2008,7 @@
     }
 
     reducedMotion.addEventListener('change', () => {
+      lastBackdropTime = null;
       particles.length = 0;
       elShockwaves.replaceChildren();
       if (currentStage !== 'motion') return;
@@ -2098,6 +2101,7 @@
           window.printTime = insertTime;
           window.printDuration = cycle - clockTime;
           if (phase < clockTime) {
+            clockProgress = phase / clockTime;
             elClockSub.textContent = showSchedule.subtitle(remSec);
             switchStage('clock');
             lastSlotIndex = -1;
@@ -2117,12 +2121,14 @@
         else {
           lastSlotIndex = -1;
           if (remSec > 48) {
+            clockProgress = (60 - remSec) / 12;
             isFinaleAccelerate = false;
             elClockSub.textContent = 'One minute, Houston.';
             switchStage('clock');
           } else if (remSec > 38) {
             showMotionSequence(0, 'Texas to the Stars', 'One giant leap into a new year.', 48 - remSec);
           } else if (remSec > 28) {
+            clockProgress = (38 - remSec) / 10;
             elClockSub.textContent = 'Get your people close.';
             switchStage('clock');
           } else if (remSec > 18) {
@@ -2400,6 +2406,20 @@
     // Kick off automatic local assets/ folder probe on load
     autoLoadLocalAssets();
   </script>
+  <script src="scenes/studio.js" defer></script>
+  <script src="scenes/sky.js" defer></script>
+  <script src="scenes/park.js" defer></script>
+  <script src="scenes/downtown.js" defer></script>
+  <script src="scenes/rivers.js" defer></script>
+  <script src="scenes/river-walk.js" defer></script>
+  <script src="scenes/plaza.js" defer></script>
+  <script src="scenes/courthouse.js" defer></script>
+  <script src="scenes/stadium.js" defer></script>
+  <script src="scenes/launch.js" defer></script>
+  <script src="scenes/spaceport.js" defer></script>
+  <script src="scenes/globes.js" defer></script>
+  <script src="scenes/orbit.js" defer></script>
+  <script src="scenes/stages.js" defer></script>
   <script src="art-motion.js" defer></script>
 </body>
 </html>
