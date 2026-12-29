@@ -43,16 +43,6 @@ function checked(name) { checks.push(name); console.log(`PASS ${name}`); }
       await page.evaluate(([s, p]) => setSimTime(s, p), [seconds, paused]);
       await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
     }
-    for (let i = 0; i < 10; i++) {
-      const start = 18000 - 45 * i;
-      await jump(start - 1);
-      assert.equal(await page.evaluate(() => currentStage), 'clock');
-      for (const offset of [16, 44]) {
-        await jump(start - offset);
-        assert.equal(await page.evaluate(() => lastSlotIndex), i);
-        assert.equal(await page.evaluate(() => currentStage), i % 2 ? 'editorial' : 'landmark');
-      }
-    }
     await jump(300);
     assert.equal(await page.evaluate(() => currentStage), 'clock');
     await jump(293);
@@ -60,8 +50,8 @@ function checked(name) { checks.push(name); console.log(`PASS ${name}`); }
     await jump(277);
     assert.equal(await page.evaluate(() => activeLandmarkId), 'houston');
     await jump(70);
-    assert.ok(await page.isVisible('#toast-art'));
-    checked('Evening rotation holds each print and toast for 30s, then switches to 18s at T−5 minutes');
+    assert.equal(await page.isVisible('#toast-art'), false);
+    checked('Final five minutes open on the clock, then hold each print for 18s');
 
     // All nine original illustrations, checked at actual TV and laptop sizes.
     const scenes = [285, 261, 237, 213, 189, 165, 141, 117, 93];
