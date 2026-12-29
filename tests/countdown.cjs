@@ -140,16 +140,30 @@ function checked(name) { checks.push(name); console.log(`PASS ${name}`); }
     await page.waitForFunction(() => !elMotionVideo.paused);
     checked('Video seeks to the show offset and follows host pause/resume');
 
+    await jump(36.5);
+    await page.waitForFunction(() => sound.score?.loop);
+    await page.evaluate(() => { window.opening = sound.score; });
+    await page.waitForFunction(() => sound.score && !sound.score.loop);
+    assert.ok(await page.evaluate(() => opening === sound.score && sound.musicSources.size === 1));
+    checked('The overture leaves its loop without restarting or doubling the strings');
+
     await jump(5);
-    await page.waitForFunction(() => sound.riser !== null);
+    await page.waitForFunction(() => sound.musicSources.has(sound.score) && sound.sources.has(sound.strikes));
+    await page.evaluate(() => { window.percussion = sound.strikes; });
+    await page.click('#btn-music');
+    assert.ok(await page.evaluate(() => !sound.musicSources.size && sound.sources.has(percussion)));
+    await page.click('#btn-music');
+    await page.waitForFunction(() => sound.musicSources.has(sound.score));
+    assert.ok(await page.evaluate(() => percussion === sound.strikes && !sound.score.loop));
+    checked('Music toggles independently without restarting countdown percussion');
     await page.click('#btn-play-pause');
     const frozen = await page.textContent('#finale-digit');
     await page.waitForTimeout(200);
     assert.equal(await page.textContent('#finale-digit'), frozen);
     assert.equal(await page.evaluate(() => sound.sources.size), 0);
     await page.click('#btn-play-pause');
-    await page.waitForFunction(() => sound.riser !== null);
-    checked('Finale pause holds the digit, stops voices, and resumes the riser');
+    await page.waitForFunction(() => sound.musicSources.has(sound.score) && sound.sources.has(sound.strikes));
+    checked('Finale pause holds the digit, stops voices, and resumes both orchestral parts');
 
     // Observe a complete real-time 10..1 finale, including its audio output.
     await page.click('#btn-close-host');
@@ -165,9 +179,9 @@ function checked(name) { checks.push(name); console.log(`PASS ${name}`); }
       observer.observe(elFinaleDigit, { childList: true });
       const stream = sound.ctx.createMediaStreamDestination();
       sound.output.connect(stream);
-      window.synthChunks = [];
+      window.finaleChunks = [];
       window.recorder = new MediaRecorder(stream.stream);
-      recorder.ondataavailable = e => synthChunks.push(e.data);
+      recorder.ondataavailable = e => finaleChunks.push(e.data);
       recorder.start();
       setSimTime(10);
     });
@@ -180,9 +194,9 @@ function checked(name) { checks.push(name); console.log(`PASS ${name}`); }
     await page.screenshot({ path: path.join(output, 'midnight.png') });
     const recorded = await page.evaluate(async () => {
       await new Promise(resolve => { recorder.onstop = resolve; recorder.stop(); });
-      return Array.from(new Uint8Array(await new Blob(synthChunks).arrayBuffer()));
+      return Array.from(new Uint8Array(await new Blob(finaleChunks).arrayBuffer()));
     });
-    fs.writeFileSync(path.join(output, 'finale-synth.webm'), Buffer.from(recorded));
+    fs.writeFileSync(path.join(output, 'finale-orchestra.webm'), Buffer.from(recorded));
     checked('Real-time 10→1 appears in order; midnight fires once with local music');
 
     await page.keyboard.press('h');

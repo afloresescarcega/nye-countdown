@@ -1093,6 +1093,7 @@
 
   <script src="show-schedule.js"></script>
   <script src="lead-up.js"></script>
+  <script src="assets/orchestra.js"></script>
   <script>
     /* =========================================================================
        1. CONFIGURATION — EDIT TIMING, TEXT, OR LOCAL ASSET FILENAMES HERE
@@ -1206,7 +1207,7 @@
     }
 
     /* =========================================================================
-       3. OFFLINE PROCEDURAL WEB AUDIO ENGINE
+       3. OFFLINE AUDIO ENGINE
        ========================================================================= */
     class SoundEngine {
       constructor() {
@@ -1219,9 +1220,10 @@
         this.sources = new Set();
         this.voiceGains = new WeakMap();
         this.musicSources = new Set();
-        this.nextChord = 0;
-        this.chordIndex = 0;
-        this.riser = null;
+        this.stems = {};
+        this.score = null;
+        this.strikes = null;
+        this.audioMidnight = 0;
         this.epoch = 0;
         this.media = document.getElementById('midnight-custom-audio');
         this.mediaBlocked = false;
@@ -1244,6 +1246,13 @@
             this.masterGain.connect(limiter);
             limiter.connect(this.ctx.destination);
             this.output = limiter;
+            // Local file pages cannot fetch adjacent audio into Web Audio in Chrome.
+            for (const [name, data] of Object.entries(window.orchestra ?? {})) {
+              const bytes = Uint8Array.from(atob(data), c => c.charCodeAt(0));
+              this.ctx.decodeAudioData(bytes.buffer).then(buffer => {
+                this.stems[name] = buffer;
+              }).catch(error => console.warn('Cannot decode orchestral part', name, error));
+            }
             this.ctx.onstatechange = () => this.updateControls();
           }
           if (this.ctx.state !== 'running') {
@@ -1319,11 +1328,11 @@
         collection.clear();
       }
 
-      stopSynth() {
+      stopVoices() {
         this.stopSources(this.sources);
         this.stopSources(this.musicSources);
-        this.riser = null;
-        this.nextChord = 0;
+        this.score = null;
+        this.strikes = null;
       }
 
       stopAll() {
@@ -1332,7 +1341,7 @@
         this.media.currentTime = 0;
         this.priming = false;
         this.mediaBlocked = false;
-        this.stopSynth();
+        this.stopVoices();
         this.syncVolume();
       }
 
@@ -1371,183 +1380,52 @@
         });
       }
 
-      // Original, locally synthesized chord bed. No samples, melody, or network.
+      playStem(buffer, collection, offset, level) {
+        const source = this.ctx.createBufferSource();
+        source.buffer = buffer;
+        const gain = this.ctx.createGain();
+        gain.gain.value = level;
+        source.connect(gain);
+        gain.connect(this.masterGain);
+        this.track(source, [gain], collection);
+        source.start(this.ctx.currentTime + Math.max(0, -offset), Math.max(0, offset));
+        return source;
+      }
+
       updateMusic(remSec) {
-        if (!this.ready || !this.musicOn || this.muted) return;
-        if (remSec <= 10) {
-          this.stopSources(this.musicSources);
-          return;
+        if (!this.ready || remSec <= -2) return;
+        const now = this.ctx.currentTime;
+        // Bar 14 starts the ten-count. Repeat bars 1–13 until the final pass.
+        const loop = 26;
+        const elapsed = 36 - remSec;
+        const offset = elapsed < 0 ? ((elapsed % loop) + loop) % loop : elapsed;
+        const deadline = now + remSec;
+        // Re-cue after sleep, a clock correction or an interrupted audio context.
+        if ((this.score || this.strikes) && Math.abs(deadline - this.audioMidnight) > .2) this.stopVoices();
+        if (!this.score && !this.strikes) this.audioMidnight = deadline;
+
+        if (this.musicOn && this.stems.score && offset < this.stems.score.duration) {
+          const level = .32 + .42 * Math.max(0, Math.min(1, 1 - Math.ceil(remSec) / 60));
+          if (!this.score) {
+            this.score = this.playStem(this.stems.score, this.musicSources, offset, level);
+            this.score.loopEnd = loop;
+            this.score.loop = elapsed < 0;
+          }
+          // Release the loop well inside bar one, away from the wrap point.
+          if (elapsed > .25) this.score.loop = false;
+          if (this.scoreLevel !== level) {
+            this.voiceGains.get(this.score).gain.setTargetAtTime(level, now, .12);
+            this.scoreLevel = level;
+          }
         }
-        const now = this.ctx.currentTime;
-        if (now < this.nextChord) return;
-        const lift = Math.max(0, 1 - remSec / 300);
-        const beat = .61 - .18 * lift;
-        this.nextChord = now + 4 * beat;
-        const chords = [[130.81,329.63,392,523.25], [174.61,349.23,440,523.25],
-          [164.81,329.63,392,587.33], [196,293.66,392,493.88]];
-        const chord = chords[this.chordIndex++ % chords.length];
-        // Plucked downbeats, syncopated upper voices, then a brighter octave answer.
-        const pluck = (freq, beats, level, duration) => {
-          const start = now + beats * beat;
-          const osc = this.ctx.createOscillator();
-          const gain = this.ctx.createGain();
-          osc.type = freq < 240 ? 'triangle' : 'sine';
-          osc.frequency.value = freq;
-          gain.gain.setValueAtTime(.0001, start);
-          gain.gain.exponentialRampToValueAtTime(level * (1 + lift * .7), start + .025);
-          gain.gain.exponentialRampToValueAtTime(.0001, start + duration);
-          osc.connect(gain);
-          gain.connect(this.masterGain);
-          this.track(osc, [gain], this.musicSources);
-          osc.start(start);
-          osc.stop(start + duration);
-        };
-        pluck(chord[0], 0, .055, beat*2);
-        pluck(chord[0]*1.5, 2, .042, beat*1.6);
-        chord.slice(1).forEach((freq,i) => {
-          pluck(freq, .5 + i*.075, .031, beat*2.3);
-          pluck(freq, 2.5 + i*.08, .022, beat*1.5);
-          if (remSec < 90) pluck(freq*2, 3 + i*.31, .013, beat*.9);
-        });
-      }
-
-      startRiser(seconds) {
-        if (!this.ready || this.muted || this.riser) return;
-        const now = this.ctx.currentTime;
-        const duration = Math.max(0.1, seconds);
-        const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(160 + (10 - seconds) * 35, now);
-        osc.frequency.exponentialRampToValueAtTime(1200, now + duration);
-        gain.gain.setValueAtTime(0.0001, now);
-        gain.gain.exponentialRampToValueAtTime(0.07, now + duration * 0.8);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-        osc.connect(gain);
-        gain.connect(this.masterGain);
-        this.track(osc, [gain]);
-        this.riser = osc;
-        osc.start(now);
-        osc.stop(now + duration);
-      }
-
-      // Warm retro vibraphone chime for slide transitions
-      playSpotlightChime() {
-        if (!this.ready || this.muted) return;
-        const now = this.ctx.currentTime;
-        const notes = [523.25, 659.25, 783.99, 1046.5];
-        notes.forEach((freq, i) => {
-          const osc = this.ctx.createOscillator();
-          const gain = this.ctx.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(freq, now + i * 0.085);
-          gain.gain.setValueAtTime(0.0001, now + i * 0.085);
-          gain.gain.exponentialRampToValueAtTime(0.11, now + i * 0.085 + 0.02);
-          gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.085 + 1.35);
-          osc.connect(gain);
-          gain.connect(this.masterGain);
-          this.track(osc, [gain]);
-          osc.start(now + i * 0.085);
-          osc.stop(now + i * 0.085 + 1.45);
-        });
-      }
-
-      // Crisp mechanical clock tick for the final minute
-      playTick(strong = false) {
-        if (!this.ready || this.muted) return;
-        const now = this.ctx.currentTime;
-        const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(strong ? 900 : 640, now);
-        osc.frequency.exponentialRampToValueAtTime(190, now + 0.06);
-        gain.gain.setValueAtTime(strong ? 0.16 : 0.09, now);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.08);
-        osc.connect(gain);
-        gain.connect(this.masterGain);
-        this.track(osc, [gain]);
-        osc.start(now);
-        osc.stop(now + 0.09);
-      }
-
-      // Ascending major-scale bell + sub-pulse for 10..1
-      playFinaleTone(secLeft) {
-        if (!this.ready || this.muted) return;
-        const now = this.ctx.currentTime;
-        const scale = [261.63, 293.66, 329.63, 349.23, 392.00, 440.00, 493.88, 523.25, 587.33, 659.25];
-        const idx = Math.max(0, Math.min(9, 10 - secLeft));
-        const freq = scale[idx];
-
-        const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(freq, now);
-        gain.gain.setValueAtTime(0.001, now);
-        gain.gain.exponentialRampToValueAtTime(0.24, now + 0.02);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.85);
-        osc.connect(gain);
-        gain.connect(this.masterGain);
-        this.track(osc, [gain]);
-        osc.start(now);
-        osc.stop(now + 0.9);
-
-        const sub = this.ctx.createOscillator();
-        const subGain = this.ctx.createGain();
-        sub.type = 'sine';
-        sub.frequency.setValueAtTime(130, now);
-        sub.frequency.exponentialRampToValueAtTime(42, now + 0.24);
-        subGain.gain.setValueAtTime(0.32 + (10 - secLeft) * 0.016, now);
-        subGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.3);
-        sub.connect(subGain);
-        subGain.connect(this.masterGain);
-        this.track(sub, [subGain]);
-        sub.start(now);
-        sub.stop(now + 0.32);
-        this.playFireworkBurst(.24 + idx * .034);
-        // A drum roll subdivides the last five beats and resolves on midnight.
-        const hits = secLeft <= 2 ? 8 : secLeft <= 5 ? 4 : 2;
-        for (let i = 1; i < hits; i++) {
-          const start = now + i / hits;
-          const drum = this.ctx.createOscillator();
-          const level = this.ctx.createGain();
-          drum.type = 'triangle';
-          drum.frequency.setValueAtTime(220 + idx * 12, start);
-          drum.frequency.exponentialRampToValueAtTime(68, start + .105);
-          level.gain.setValueAtTime(.0001, start);
-          level.gain.exponentialRampToValueAtTime(.12 + i / hits * .13, start + .005);
-          level.gain.exponentialRampToValueAtTime(.0001, start + .14);
-          drum.connect(level);
-          level.connect(this.masterGain);
-          this.track(drum, [level]);
-          drum.start(start);
-          drum.stop(start + .145);
+        if (!this.strikes && this.stems.strikes && remSec <= 12) {
+          this.strikes = this.playStem(this.stems.strikes, this.sources, 10 - remSec, .66);
         }
       }
 
-      // Celebratory midnight fanfare chord
       playMidnightFanfare() {
         if (!this.ready || this.muted) return;
-        const now = this.ctx.currentTime;
-        for (const delay of [0, .22, .51, .96]) this.playFireworkBurst(.46, delay);
-        const chord = [261.63, 329.63, 392.00, 493.88, 587.33, 783.99, 1046.5];
-        chord.forEach((freq, i) => {
-          const osc = this.ctx.createOscillator();
-          const gain = this.ctx.createGain();
-          const filter = this.ctx.createBiquadFilter();
-          osc.type = i < 3 ? 'sawtooth' : 'triangle';
-          filter.type = 'lowpass';
-          filter.frequency.setValueAtTime(1850, now);
-          osc.frequency.setValueAtTime(freq, now + i * 0.04);
-          gain.gain.setValueAtTime(0.001, now + i * 0.04);
-          gain.gain.exponentialRampToValueAtTime(i < 3 ? 0.08 : 0.12, now + i * 0.04 + 0.12);
-          gain.gain.exponentialRampToValueAtTime(0.0001, now + 3.6);
-          osc.connect(filter);
-          filter.connect(gain);
-          gain.connect(this.masterGain);
-          this.track(osc, [gain, filter]);
-          osc.start(now + i * 0.04);
-          osc.stop(now + 3.7);
-        });
+        for (const delay of [0, .51, .96]) this.playFireworkBurst(.18, delay);
       }
 
       // Firework burst sound
@@ -2003,7 +1881,6 @@
     function switchStage(name) {
       if (currentStage === name) return;
       if (currentStage === 'midnight' && name !== 'midnight') sound.stopAll();
-      if (currentStage === 'finale' && name !== 'finale') sound.stopSynth();
       currentStage = name;
       document.body.dataset.stage = name;
       Object.entries(stages).forEach(([k, el]) => el.classList.toggle('active', k === name));
@@ -2061,7 +1938,6 @@
 
       activeLandmarkId = slot.landmarkId;
       switchStage('landmark');
-      sound.playSpotlightChime();
     }
 
     function showEditorialSlot(slot) {
@@ -2094,13 +1970,11 @@
       if (!simPaused) container.classList.add('card-rise');
 
       switchStage('editorial');
-      sound.playSpotlightChime();
     }
 
     function showLeadUpSlot(slot, now) {
       leadUpCard.show(slot, now);
       switchStage('leadup');
-      sound.playSpotlightChime();
     }
 
     function showMotionSequence(idx, title, subtitle, offset = 0) {
@@ -2129,7 +2003,6 @@
       }
 
       switchStage('motion');
-      sound.playSpotlightChime();
     }
 
     reducedMotion.addEventListener('change', () => {
@@ -2247,26 +2120,22 @@
             isFinaleAccelerate = false;
             elClockSub.textContent = 'One minute, Houston.';
             switchStage('clock');
-            if (secChanged) sound.playTick(false);
           } else if (remSec > 38) {
             showMotionSequence(0, 'Texas to the Stars', 'One giant leap into a new year.', 48 - remSec);
           } else if (remSec > 28) {
             elClockSub.textContent = 'Get your people close.';
             switchStage('clock');
-            if (secChanged) sound.playTick(true);
           } else if (remSec > 18) {
             showMotionSequence(1, 'Across the Lone Star State', 'And right back home to Houston.', 28 - remSec);
           } else if (remSec > 10) {
             insertTime = 18 - remSec;
             if (currentStage !== 'editorial' || document.getElementById('toast-art').hidden) showEditorialSlot(showSchedule.toast);
-            if (secChanged) sound.playTick(true);
           } else {
             isFinaleAccelerate = true;
             switchStage('finale');
             elFinaleDigit.textContent = wholeSec;
             stages.finale.style.setProperty('--intensity', String((10 - remSec) / 10));
             document.getElementById('finale-cheer').textContent = wholeSec <= 3 ? 'Make some noise, Houston!' : 'Houston, count it down!';
-            sound.startRiser(remSec);
             if (secChanged && !simPaused && !isScrubbing && wholeSec >= 1 && wholeSec <= 10) {
               elFinaleDigit.textContent = wholeSec;
               elFinaleDigit.classList.remove('digit-pop');
@@ -2274,7 +2143,6 @@
               elFinaleDigit.classList.add('digit-pop');
               triggerShockwave();
               if (wholeSec <= 5) triggerShockwave(true);
-              sound.playFinaleTone(wholeSec);
             }
           }
         }
@@ -2342,7 +2210,7 @@
 
     document.getElementById('btn-enable-audio').addEventListener('click', enableSound);
     document.getElementById('audio-retry').addEventListener('click', enableSound);
-    window.addEventListener('art-celebrate', () => { sound.init(); sound.playSpotlightChime(); });
+    window.addEventListener('art-celebrate', () => { sound.init(); sound.playFireworkBurst(.16); });
     document.getElementById('btn-start-party').addEventListener('click', () => dismissWelcome(true));
     document.getElementById('btn-preview-window').addEventListener('click', () => dismissWelcome(false));
 
@@ -2420,7 +2288,7 @@
       if (simPaused) {
         ++sound.epoch;
         sound.media.pause();
-        sound.stopSynth();
+        sound.stopVoices();
         elMotionVideo.pause();
       } else {
         sound.init();
@@ -2460,7 +2328,7 @@
     document.getElementById('btn-music').addEventListener('click', () => {
       sound.musicOn = !sound.musicOn;
       sound.stopSources(sound.musicSources);
-      sound.nextChord = 0;
+      sound.score = null;
       if (!sound.musicOn) sound.media.pause();
       else if (currentStage === 'midnight' && midnightTriggered && !simPaused) {
         sound.playMidnightTrack(Math.max(0, simMode ? -simRemainingSec : (Date.now() - TARGET_MIDNIGHT_MS) / 1000));
