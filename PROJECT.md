@@ -26,7 +26,7 @@ The supplied JPEGs and MP4s stay in `assets/`. They provide the original artwork
 
 In `studio.js`, a camera projects a point from the opening 1200 × 675 view at a specified inverse distance. A point on the ground gets its depth from its height relative to the horizon. For the roof of a building, use the depth of its foundation. Sample roads, bridges and shorelines in this same space before projection so vehicles and pedestrians stay on their routes. `sky.js` holds the firework designs.
 
-Keep copy short enough to read from the couch. Use one headline and one sentence, with no “Texas travel poster” eyebrows or rendering labels. Keep all four milestone subjects. The final ten seconds should build into a bombastic Houston celebration. Reduced motion keeps static artwork and clear numerals.
+Keep copy short enough to read from the couch. Use one headline and one sentence per subject, with no “Texas travel poster” eyebrows or rendering labels. Keep all four illustrated milestone subjects. The final ten seconds should build into a bombastic Houston celebration. Reduced motion keeps static artwork and clear numerals.
 
 ## Soundtrack rehearsal
 
@@ -53,6 +53,15 @@ The start offset from 11:55 equals `300 − hitSeconds`. A positive offset start
 - **World Cup:** seven Houston matches are supported by [FIFA’s Houston overview](https://collect.fifa.com/blog/fifa-world-cup-26-in-houston/); nine Dallas matches by the [Dallas Sports Commission schedule](https://www.dallassports.org/press/press-releases/dallas-final-match-schedule-for-the-fifa-world-cup-2026/). The card retains these counts and drops the fixture details.
 - **Midterms:** the November 3 election and approximate 9.8 million turnout are supported by [TASB’s recap](https://www.tasb.org/advocacy/tasb-gr-updates/2026-midterm-election-recap). The original “record Harris County” participation claim was **not independently verified** and is omitted. “Divided leadership” is too vague for this card and is omitted; the election subject and artwork remain.
 - **Starbase:** Flight 16’s recovery of both stages is supported by [SpaceX’s flight account](https://www.spacex.com/launches/starship-flight-16/Starship) and [AP’s double-catch report](https://apnews.com/article/40de4c4b968b6d17f1c874b0c1ea680d). Retain that achievement without extra technical claims.
+
+### Two Texas stages.
+
+The two concerts share one card in each lead-up rotation. The last showing runs from 11:54:15 to 11:54:45 PM Houston time, with 15 seconds of clock on each side. The 11:55 sequence and music cue are unchanged.
+
+- **Houston** — The [Houston Symphony program](https://houstonsymphony.org/performance/a-r-rahman-with-the-houston-symphony/) lists A. R. Rahman at Jones Hall on July 24 and 25, 2026. [Performer Yamini Kalluri](https://www.yaminikalluri.com/biography.html) confirms the Houston collaboration. The [tour archive](https://arrcollectors.com/events?tour=the-symphonic-experience) marks both dates complete. The left image, `assets/rahman-jones-hall.jpg`, is the [public still](https://i.ytimg.com/vi/e2sPVagh0eo/oardefault.jpg) from [Global Mindset’s July 25 post](https://www.youtube.com/shorts/e2sPVagh0eo). The upload date alone does not establish which night is pictured.
+- **Sugar Land** — [ATG Tickets](https://us.atgtickets.com/events/shreya-ghoshal/smart-financial-centre/) lists Shreya Ghoshal at Smart Financial Centre on September 18, 2026 at 8 pm. The right image, `assets/ghoshal-smart-financial-centre.jpg`, is the [public still](https://i.ytimg.com/vi/204HV8KdObY/oardefault.jpg) from [Shreya Tumi Shreyo’s September 18 post](https://www.youtube.com/shorts/204HV8KdObY), tagged with the venue. The card uses past tense at the host’s request. The listing establishes the schedule, and the social post has not been independently authenticated.
+
+The two JPEGs are stored locally and cropped by CSS. Source credits identify the accounts that posted the images. Original photographers and reuse rights are unconfirmed.
 
 These source links document editorial checks; the countdown never loads them.
 

@@ -15,6 +15,13 @@
     'Artemis II took four astronauts farther from Earth than ever before.');
   const worldcup = story('worldcup', 'Summer 2026', 'The world came to play.',
     'The World Cup came to Texas. Seven Houston matches. Nine in Dallas.');
+  const concerts = {
+    type: 'editorial', editorialId: 'concerts', headline: 'Two Texas stages.',
+    shows: [
+      { body: 'A. R. Rahman played Houston’s Jones Hall.', date: 'July 24–25, 2026' },
+      { body: 'Shreya Ghoshal sang at Sugar Land’s Smart Financial Centre.', date: 'September 18, 2026' }
+    ]
+  };
   const midterms = story('midterms', 'November 3, 2026', '9.8 million voices.',
     'Texans turned out for the midterms. A year to make your voice heard.');
   const starbase = story('starbase', 'December 2026', 'One flight. Two catches.',
@@ -24,7 +31,7 @@
   const ahead = [
     print('houston', 'Houston, 2027 is on its way.'), artemis,
     print('spacecenter', 'Houston, we have a countdown.'), midnights,
-    print('dallas', 'A little sparkle from Dallas.'), worldcup,
+    print('dallas', 'A little sparkle from Dallas.'), worldcup, concerts,
     print('austin', 'Austin’s warming up.'), midterms,
     print('sanantonio', 'San Antonio, all lit up.'), starbase
   ];
@@ -33,7 +40,7 @@
     ask('Who came the farthest tonight?', 'Give them the good chair.'),
     print('spacecenter', 'Houston, we have a countdown.'), midnights,
     print('dallas', 'A little sparkle from Dallas.'), worldcup,
-    ask('Best thing you ate in 2026?', 'Settle it before midnight.'),
+    ask('Best thing you ate in 2026?', 'Settle it before midnight.'), concerts,
     print('austin', 'Austin’s out tonight.'), midterms, midnights,
     print('sanantonio', 'San Antonio, all lit up.'), starbase,
     ask('What was your best day of 2026?', 'Tell someone who wasn’t there.')
@@ -42,7 +49,7 @@
     print('houston', 'Houston, we’re up next.'), midnights, artemis,
     ask('Take the group photo now.', 'Everybody in. Yes, you too.'),
     print('spacecenter', 'Houston, we have a countdown.'), worldcup,
-    print('dallas', 'A little sparkle from Dallas.'),
+    print('dallas', 'A little sparkle from Dallas.'), concerts,
     ask('Who haven’t you called yet?', 'There’s still time before midnight.'),
     print('austin', 'Austin’s out tonight.'), midterms,
     print('sanantonio', 'San Antonio, all lit up.'), starbase
