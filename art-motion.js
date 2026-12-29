@@ -274,12 +274,33 @@
     }
   };
 
+  // The Starbase burst overlaps a spotlight, so its spokes are lifted from the
+  // print and the sky behind them is filled in. Only the spokes turn.
+  const lifted = ['sky','burst'].map(name => {
+    const layer = new Image();
+    layer.src = `assets/starbase-${name}.png`;
+    return layer;
+  });
+  function starbaseBurst(c,angle) {
+    if (!lifted.every(layer => layer.naturalWidth)) return;
+    const size = 440/6.72;
+    c.drawImage(lifted[0],2150/6.72,75/6.72,size,size);
+    c.save();
+    c.translate(2370/6.72,295/6.72);
+    c.rotate(angle);
+    c.drawImage(lifted[1],-size/2,-size/2,size,size);
+    c.restore();
+  }
+
   // Spin the printed spokes themselves, including the outermost ring of dots.
   function animatePrint(c,img,key,t) {
     if (!skies[key]) return;
     c.save();
     const wheels = [[48,46,33], [352,43,32]];
-    if (key === 'starbase') wheels[1] = [352,45,32];
+    if (key === 'starbase') {
+      wheels.pop();
+      starbaseBurst(c,-t*.21);
+    }
     if (key === 'worldcup') wheels[0] = [48,46,31];
     if (key === 'artemis') wheels[1] = [352,178,32];
     if (key === 'spacecenter') wheels[1] = [352,46,32];
