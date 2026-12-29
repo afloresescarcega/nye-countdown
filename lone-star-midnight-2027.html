@@ -32,7 +32,8 @@
            assets/starbase.jpg      (optional photo/poster on Starbase card)
            assets/video1.mp4        (11:59:12 — Texas to the Stars)
            assets/video2.mp4        (11:59:32 — Across the Lone Star State)
-           assets/midnight.ogg      (or .mp3 / .wav — e.g. Auld Lang Syne)
+           assets/houston-jubilee.m4a (GarageBand celebration mix)
+           assets/midnight.ogg      (original recording, used as fallback)
       3. Double-click the HTML file in ChromeOS Files to open in Chrome.
       4. Press "H" anytime to open the Host Control Bar for dry runs & testing.
     ===========================================================================
@@ -48,7 +49,7 @@
       --bg-slate: #16334d;
       --cream: #f6ecd4;
       --cream-muted: rgba(246, 236, 212, 0.78);
-      --cream-soft: rgba(246, 236, 212, 0.52);
+      --cream-soft: rgba(246, 236, 212, 0.72);
       --terracotta: #d45c36;
       --goldenrod: #eab346;
       --turquoise: #3d8b96;
@@ -126,11 +127,9 @@
        3. SHARED SURFACES & BROADCAST CHROME
        ========================================================================= */
     .retro-panel {
-      background: var(--panel-bg);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border: 1.5px solid var(--panel-border);
-      box-shadow: 0 22px 60px rgba(4, 11, 18, 0.62);
+      background: var(--bg-navy);
+      border: 1px solid var(--panel-border);
+      box-shadow: 0 18px 48px rgba(4, 11, 18, 0.35);
     }
 
     .top-header {
@@ -175,7 +174,7 @@
       gap: 6px;
       padding: 3px 9px;
       border-radius: 999px;
-      font-size: 10px;
+      font-size: 11px;
       font-weight: 700;
       letter-spacing: 0.12em;
       text-transform: uppercase;
@@ -198,7 +197,6 @@
       height: 7px;
       border-radius: 50%;
       background: currentColor;
-      animation: pulseOpacity 1.4s ease-in-out infinite;
     }
 
     @keyframes pulseOpacity {
@@ -248,12 +246,10 @@
       height: 9px;
       border-radius: 50%;
       background: var(--terracotta);
-      box-shadow: 0 0 12px var(--terracotta);
-      animation: pulseOpacity 1.2s infinite;
     }
 
     .mini-label {
-      font-size: 10px;
+      font-size: 11px;
       font-weight: 700;
       letter-spacing: 0.2em;
       text-transform: uppercase;
@@ -276,20 +272,19 @@
       inset: 0;
       z-index: 10;
       display: flex;
-      flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 24px;
+      padding: 88px 4vw 100px;
       opacity: 0;
+      visibility: hidden;
       pointer-events: none;
-      transform: scale(1.015);
-      transition: opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1), transform 1s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: opacity 0.5s ease, visibility 0.5s;
     }
 
     .stage-layer.active {
       opacity: 1;
+      visibility: visible;
       pointer-events: auto;
-      transform: scale(1);
     }
 
     /* Stage A: Main Countdown Clock */
@@ -298,23 +293,10 @@
       flex-direction: column;
       align-items: center;
       text-align: center;
-      max-width: 1120px;
+      max-width: 96vw;
       width: 100%;
     }
 
-    .emblem-circle {
-      width: 68px;
-      height: 68px;
-      border-radius: 50%;
-      border: 2px solid var(--goldenrod);
-      background: rgba(234, 179, 70, 0.12);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      margin-bottom: 24px;
-      box-shadow: 0 0 36px rgba(234, 179, 70, 0.25);
-      animation: gentleFloat 5s ease-in-out infinite;
-    }
 
     @keyframes gentleFloat {
       0%, 100% { transform: translateY(0); }
@@ -322,16 +304,16 @@
     }
 
     .clock-subtitle {
-      font-size: clamp(0.78rem, 1.5vw, 1.08rem);
-      font-weight: 700;
-      letter-spacing: 0.34em;
-      text-transform: uppercase;
+      font-family: var(--font-display);
+      font-size: clamp(1.6rem, 3.5vw, 3.5rem);
+      font-weight: 400;
       color: var(--goldenrod);
-      margin: 0 0 14px 0;
+      margin: 24px 0 0;
+      text-wrap: balance;
     }
 
     #main-clock-digits {
-      font-size: clamp(3.6rem, 14vw, 10.8rem);
+      font-size: clamp(3.6rem, min(16vw, 26vh), 17rem);
       font-weight: 800;
       line-height: 1;
       letter-spacing: -0.02em;
@@ -339,39 +321,11 @@
       text-shadow: 0 6px 0 rgba(212, 92, 54, 0.32), 0 14px 40px rgba(4, 11, 18, 0.75);
     }
 
-    .clock-caption {
-      margin-top: 24px;
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      font-size: 13px;
-      letter-spacing: 0.24em;
-      text-transform: uppercase;
-      color: var(--cream-muted);
-    }
-
-    .caption-rule {
-      width: 48px;
-      height: 2px;
-      background: linear-gradient(90deg, transparent, var(--terracotta), var(--goldenrod));
-    }
-
-    .caption-rule.right {
-      background: linear-gradient(90deg, var(--goldenrod), var(--terracotta), transparent);
-    }
-
     /* Stage B: Vintage Travel Poster Landmark Spotlight */
     .poster-frame {
       position: relative;
-      width: 100%;
-      max-width: 1180px;
-      height: 78vh;
-      border-radius: var(--radius-xl);
-      overflow: hidden;
-      border: 3px solid var(--cream);
-      outline: 2px solid var(--goldenrod);
-      outline-offset: 6px;
-      box-shadow: 0 30px 90px rgba(3, 9, 16, 0.8);
+      width: min(1440px, 90vw, calc((100vh - 270px) * 16 / 9));
+      border: 1px solid var(--panel-border);
       background: var(--bg-navy-deep);
     }
 
@@ -381,97 +335,47 @@
       inset: 0;
       width: 100%;
       height: 100%;
-      object-fit: cover;
+      object-fit: contain;
       display: block;
     }
 
-    @keyframes kenBurnsSlow {
-      0% { transform: scale(1) translate(0, 0); }
-      100% { transform: scale(1.06) translate(-1%, -0.7%); }
-    }
-
-    .ken-burns {
-      animation: kenBurnsSlow 13s ease-out forwards;
-    }
 
     .poster-lower-third {
-      position: absolute;
-      inset: auto 0 0 0;
-      padding: 64px 36px 28px;
-      background: linear-gradient(to top, rgba(9, 23, 38, 0.96) 0%, rgba(9, 23, 38, 0.68) 55%, transparent 100%);
+      padding: 18px 24px;
+      background: var(--bg-navy);
       display: flex;
-      align-items: flex-end;
       justify-content: space-between;
+      align-items: center;
       gap: 20px;
     }
 
-    .poster-kicker {
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      font-size: 12px;
-      font-weight: 700;
-      letter-spacing: 0.28em;
-      text-transform: uppercase;
-      color: var(--goldenrod);
-      margin-bottom: 8px;
-    }
 
-    .poster-kicker-bar {
-      width: 22px;
-      height: 2px;
-      background: var(--terracotta);
-    }
 
     .poster-title {
       margin: 0;
-      font-size: clamp(1.7rem, 3.6vw, 3rem);
-      font-weight: 700;
+      font-size: clamp(1.5rem, 2.5vw, 2.5rem);
+      font-weight: 400;
       color: var(--cream);
-      line-height: 1.12;
-      text-shadow: 0 3px 16px rgba(0, 0, 0, 0.65);
+      line-height: 1.15;
+      text-wrap: balance;
     }
 
     .poster-desc {
-      margin: 8px 0 0 0;
-      font-size: clamp(0.9rem, 1.3vw, 1.08rem);
+      margin: 8px 0 0;
+      font-size: clamp(1rem, 1.5vw, 1.5rem);
       color: var(--cream-muted);
-      max-width: 680px;
-      line-height: 1.45;
     }
 
-    .poster-meta {
-      text-align: right;
-      flex-shrink: 0;
-    }
 
-    .poster-meta-top {
-      font-size: 10px;
-      letter-spacing: 0.22em;
-      text-transform: uppercase;
-      color: var(--goldenrod);
-    }
 
-    .poster-meta-sub {
-      font-size: 12px;
-      color: var(--cream-soft);
-      margin-top: 4px;
-    }
 
     /* Stage C: 2026 in Texas Editorial Card (with Optional Real Photo / Poster Banner) */
     .editorial-card {
-      position: relative;
-      width: 100%;
-      max-width: 980px;
-      border-radius: var(--radius-xl);
+      width: min(1480px, 92vw);
       overflow: hidden;
-      border: 2px solid var(--goldenrod);
+      border: 1px solid var(--panel-border);
     }
 
-    .editorial-accent-bar {
-      height: 6px;
-      background: linear-gradient(90deg, var(--turquoise), var(--goldenrod), var(--terracotta));
-    }
 
     .editorial-layout {
       display: grid;
@@ -479,129 +383,56 @@
     }
 
     .editorial-layout.has-media {
-      grid-template-columns: minmax(260px, 42%) 1fr;
+      grid-template-columns: minmax(0, 62fr) minmax(0, 38fr);
+      align-items: center;
     }
 
     .editorial-media-pane {
       position: relative;
-      min-height: 260px;
+      aspect-ratio: 16 / 9;
+      min-height: 0;
       background: var(--bg-navy-deep);
-      border-right: 1.5px solid rgba(234, 179, 70, 0.25);
       overflow: hidden;
     }
 
     .editorial-media-pane img {
+      position: absolute;
+      inset: 0;
       width: 100%;
       height: 100%;
-      object-fit: cover;
+      object-fit: contain;
       display: block;
     }
 
-    .editorial-media-tag {
-      position: absolute;
-      bottom: 12px;
-      left: 12px;
-      padding: 4px 10px;
-      border-radius: 999px;
-      background: rgba(9, 23, 38, 0.85);
-      border: 1px solid var(--panel-border);
-      font-size: 10px;
-      font-weight: 700;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      color: var(--goldenrod);
-    }
 
     .editorial-content {
-      padding: 40px 44px;
+      padding: clamp(24px, 3vw, 56px);
     }
 
-    .editorial-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      margin-bottom: 20px;
-    }
 
-    .editorial-date-pill {
-      display: inline-flex;
-      align-items: center;
-      padding: 6px 14px;
-      border-radius: 999px;
-      background: rgba(212, 92, 54, 0.2);
-      border: 1px solid rgba(234, 179, 70, 0.5);
-      color: var(--goldenrod);
-      font-size: 12px;
-      font-weight: 700;
-      letter-spacing: 0.2em;
-      text-transform: uppercase;
-    }
 
-    .editorial-icon-box {
-      width: 44px;
-      height: 44px;
-      border-radius: 12px;
-      background: rgba(61, 139, 150, 0.22);
-      border: 1px solid rgba(234, 179, 70, 0.35);
-      color: var(--goldenrod);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-    }
 
     .editorial-headline {
-      margin: 0 0 16px 0;
-      font-size: clamp(1.9rem, 4.2vw, 3.4rem);
-      font-weight: 700;
-      line-height: 1.1;
+      margin: 0 0 20px;
+      font-size: clamp(2rem, 3.4vw, 4rem);
+      font-weight: 400;
+      line-height: 1.08;
       color: var(--cream);
+      text-wrap: balance;
     }
 
-    .editorial-rule {
-      width: 72px;
-      height: 3px;
-      border-radius: 999px;
-      background: linear-gradient(90deg, var(--terracotta), var(--goldenrod));
-      margin-bottom: 18px;
-    }
 
     .editorial-body {
       margin: 0;
-      font-size: clamp(0.95rem, 1.5vw, 1.18rem);
-      line-height: 1.62;
+      font-size: clamp(1.15rem, 1.8vw, 1.9rem);
+      line-height: 1.45;
       color: var(--cream-muted);
+      text-wrap: pretty;
     }
 
-    .editorial-stats {
-      margin-top: 26px;
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 12px;
-    }
 
-    .stat-tile {
-      padding: 12px 14px;
-      border-radius: 14px;
-      background: rgba(246, 236, 212, 0.06);
-      border: 1px solid rgba(234, 179, 70, 0.25);
-    }
 
-    .stat-label {
-      font-size: 10px;
-      font-weight: 700;
-      letter-spacing: 0.18em;
-      text-transform: uppercase;
-      color: var(--goldenrod);
-      margin-bottom: 4px;
-    }
 
-    .stat-value {
-      font-size: 15px;
-      font-weight: 700;
-      color: var(--cream);
-    }
 
     @keyframes cardRise {
       0% { opacity: 0; transform: translateY(18px); }
@@ -615,16 +446,9 @@
     /* Stage D: Final-Minute Hybrid Video / Motion Sequence */
     .motion-frame {
       position: relative;
-      width: 100%;
-      max-width: 1200px;
-      height: 82vh;
-      border-radius: var(--radius-xl);
-      overflow: hidden;
-      border: 3px solid var(--cream);
-      outline: 2px solid var(--terracotta);
-      outline-offset: 6px;
-      box-shadow: 0 30px 100px rgba(0, 0, 0, 0.82);
+      width: min(1440px, 90vw, calc((100vh - 280px) * 16 / 9));
       background: var(--bg-navy-deep);
+      border: 1px solid var(--panel-border);
     }
 
     #motion-canvas,
@@ -633,7 +457,7 @@
       inset: 0;
       width: 100%;
       height: 100%;
-      object-fit: cover;
+      object-fit: contain;
       display: block;
     }
 
@@ -652,31 +476,23 @@
 
     .shockwave-ring {
       position: absolute;
-      top: 50%;
+      top: 45%;
       left: 50%;
       width: min(50vw, 50vh);
       height: min(50vw, 50vh);
       border-radius: 50%;
       border: 4px solid var(--goldenrod);
-      box-shadow: 0 0 36px rgba(212, 92, 54, 0.55), inset 0 0 28px rgba(234, 179, 70, 0.3);
+      box-shadow: none;
       animation: pulseRing 0.95s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
 
-    .finale-kicker {
-      font-size: clamp(0.8rem, 1.5vw, 1.05rem);
-      font-weight: 700;
-      letter-spacing: 0.38em;
-      text-transform: uppercase;
-      color: var(--goldenrod);
-      margin-bottom: 10px;
-    }
 
     #finale-digit {
       font-size: clamp(9rem, 32vw, 22rem);
       font-weight: 800;
       line-height: 0.95;
       color: var(--cream);
-      text-shadow: 0 10px 0 var(--terracotta), 0 0 70px rgba(234, 179, 70, 0.55);
+      text-shadow: 0 8px 0 var(--terracotta);
     }
 
     @keyframes digitPop {
@@ -695,20 +511,6 @@
       max-width: 1040px;
     }
 
-    .midnight-badge {
-      display: inline-flex;
-      align-items: center;
-      padding: 8px 20px;
-      border-radius: 999px;
-      background: rgba(212, 92, 54, 0.25);
-      border: 1.5px solid var(--goldenrod);
-      color: var(--goldenrod);
-      font-size: 13px;
-      font-weight: 700;
-      letter-spacing: 0.3em;
-      text-transform: uppercase;
-      margin-bottom: 20px;
-    }
 
     .midnight-title {
       margin: 0;
@@ -781,7 +583,7 @@
       font-weight: 800;
       letter-spacing: 0.03em;
       cursor: pointer;
-      box-shadow: 0 10px 28px rgba(212, 92, 54, 0.35);
+      box-shadow: none;
       transition: transform 0.15s ease, filter 0.15s ease;
     }
 
@@ -819,7 +621,7 @@
       font-size: 12px;
       font-weight: 600;
       cursor: pointer;
-      opacity: 0.65;
+      opacity: 1;
       transition: opacity 0.2s ease, border-color 0.2s ease, color 0.2s ease;
     }
 
@@ -998,15 +800,64 @@
       color: #8ee5f0;
     }
 
-    /* Responsive Tweaks */
+
+    #film-art { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    #toast-art { width: 100%; align-self: center; }
+    .editorial-layout:has(#toast-art:not([hidden])) { grid-template-columns: 38fr 62fr; }
+    .poster-art { position: relative; width: 100%; aspect-ratio: 16 / 9; }
+    .story-date { margin: 24px 0 0; font-size: clamp(1rem, 1.2vw, 1.25rem); color: var(--goldenrod); }
+    .story-date:empty { display: none; }
+    .welcome-card { background: var(--bg-navy); border-radius: 8px; padding: 44px; }
+    .welcome-card h1 { font-size: clamp(2rem, 4vw, 3.5rem); font-weight: 400; }
+    .welcome-card .welcome-hint { margin: 20px 0 0; font-size: 13px; }
+    .btn-primary { background: var(--goldenrod); box-shadow: none; border-radius: 6px; }
+    .btn-secondary { border-radius: 6px; }
+    .location-pill, .clock-pill { border: 0; background: transparent; box-shadow: none; }
+    .clock-pill-label { font-size: 12px; letter-spacing: 0.08em; }
+    .clock-pill-value { font-size: clamp(1rem, 1.5vw, 1.5rem); }
+    #mini-clock-badge { border: 0; background: var(--bg-navy-deep); box-shadow: none; }
+    #host-bar { max-height: 80vh; overflow-y: auto; }
+    #host-bar label, #volume-value { font-size: 12px; }
+    #audio-retry { position: fixed; right: 24px; top: 90px; z-index: 46; }
+    button:focus-visible, input:focus-visible { outline: 3px solid var(--goldenrod); outline-offset: 4px; }
+    button { font-family: inherit; }
+    ::selection { color: var(--bg-navy); background: var(--goldenrod); }
+    :root { color-scheme: dark; scrollbar-color: var(--goldenrod) var(--bg-navy); }
+    #stage-finale { --intensity: 0; isolation: isolate; transition: none; }
+    #stage-midnight { transition: none; }
+    .finale-rays { position: absolute; width: 150vmax; height: 150vmax; z-index: -1;
+      background: repeating-conic-gradient(from 0deg, transparent 0deg 12deg, rgba(234,179,70,0.15) 12deg 14deg, transparent 14deg 24deg);
+      opacity: calc(0.2 + var(--intensity) * 0.7); animation: finale-turn 20s linear infinite; }
+    @keyframes finale-turn { to { transform: rotate(90deg); } }
+    #finale-digit { font-size: clamp(10rem, 42vh, 30rem); line-height: 1; text-shadow: 0 8px 0 var(--terracotta), 0 20px 50px rgba(0,0,0,0.5); }
+    .finale-cheer { margin: 28px 0 0; color: var(--goldenrod); font-size: clamp(1.6rem, 3.5vw, 3.5rem); font-weight: 400; }
+    .shockwave-ring { border-width: 6px; box-shadow: none; }
+    .shockwave-ring.echo { border-color: var(--terracotta); animation-delay: 0.15s; animation-fill-mode: both; }
+    .digit-pop { animation: digitPop 0.5s cubic-bezier(0.16,1,0.3,1); }
+    .midnight-title { font-size: clamp(2.5rem, 7vw, 6rem); font-weight: 400; }
+    .midnight-year { font-size: 1.5em; }
+    .midnight-city { letter-spacing: 0; text-transform: none; }
+    #stage-midnight.active { animation: midnight-bloom 1.5s ease-out; }
+    @keyframes midnight-bloom { from { background-color: rgba(234,179,70,0.45); } to { background-color: transparent; } }
+    body.sim-paused *, body.sim-paused *::before, body.sim-paused *::after { animation-play-state: paused !important; }
     @media (max-width: 760px) {
-      .top-header { padding: 12px 14px; }
+      .stage-layer { padding: 90px 16px 110px; }
+      .location-text { font-size: 11px; letter-spacing: 0.06em; }
+      .location-pill { padding: 6px 0; gap: 6px; }
+      .clock-pill { padding: 6px 0; }
+      .poster-frame, .motion-frame { width: 100%; }
+      .poster-lower-third { padding: 16px; }
       .editorial-layout.has-media { grid-template-columns: 1fr; }
-      .editorial-media-pane { min-height: 180px; border-right: none; border-bottom: 1.5px solid rgba(234, 179, 70, 0.25); }
-      .editorial-content { padding: 24px; }
-      .editorial-stats { grid-template-columns: 1fr; }
-      .poster-lower-third { padding: 48px 20px 20px; flex-direction: column; align-items: flex-start; }
-      .poster-meta { display: none; }
+      .editorial-media-pane { min-height: 0; }
+      .editorial-content { padding: 20px; }
+      .editorial-headline { font-size: 1.8rem; margin-bottom: 12px; }
+      .editorial-body { font-size: 1.05rem; }
+      .story-date { margin-top: 14px; }
+      .welcome-card { padding: 28px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+      .shockwave-ring { display: none; }
     }
   </style>
 </head>
@@ -1019,7 +870,7 @@
 
   <!-- 2. TOP BROADCAST HEADER -->
   <header class="top-header">
-    <div class="location-pill retro-panel">
+    <div class="location-pill">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="#eab346" aria-hidden="true">
         <path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7-6.2-3.7-6.2 3.7 1.6-7-5.4-4.7 7.1-.6z"/>
       </svg>
@@ -1029,7 +880,7 @@
       </span>
     </div>
 
-    <div class="clock-pill retro-panel">
+    <div class="clock-pill">
       <span class="clock-pill-label">Local Time</span>
       <span id="local-time-display" class="clock-pill-value tabular-nums">11:55:00 PM</span>
     </div>
@@ -1047,38 +898,21 @@
   <!-- 4. STAGE A: MAIN CLOCK COUNTDOWN -->
   <section id="stage-clock" class="stage-layer active">
     <div class="clock-stage-inner">
-      <div class="emblem-circle">
-        <svg width="32" height="32" viewBox="0 0 24 24" fill="#eab346" aria-hidden="true">
-          <path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7-6.2-3.7-6.2 3.7 1.6-7-5.4-4.7 7.1-.6z"/>
-        </svg>
-      </div>
-      <p id="clock-subtitle" class="clock-subtitle">Lone Star Midnight • Counting Down to 2027</p>
-      <div id="main-clock-digits" class="tabular-nums">00:00:00</div>
-      <div class="clock-caption">
-        <span class="caption-rule"></span>
-        <span>Houston, Texas • Central Standard Time</span>
-        <span class="caption-rule right"></span>
-      </div>
+      <div id="main-clock-digits" class="tabular-nums" aria-label="Time until Houston midnight">00:00:00</div>
+      <h1 id="clock-subtitle" class="clock-subtitle">Here’s to 2027, Houston.</h1>
     </div>
   </section>
 
   <!-- 5. STAGE B: VINTAGE MID-CENTURY TEXAS LANDMARK SPOTLIGHT -->
   <section id="stage-landmark" class="stage-layer">
     <div class="poster-frame">
-      <canvas id="landmark-canvas"></canvas>
-      <img id="landmark-custom-img" class="hidden" alt="Texas New Year's Eve Landmark" />
+      <div class="poster-art">
+        <canvas id="landmark-canvas"></canvas>
+        <img id="landmark-custom-img" src="assets/houston.jpg" class="hidden" alt="Houston skyline and Buffalo Bayou beneath illustrated fireworks" />
+      </div>
       <div class="poster-lower-third">
         <div>
-          <div class="poster-kicker">
-            <span class="poster-kicker-bar"></span>
-            <span id="landmark-kicker">Texas Travel Poster • 01</span>
-          </div>
-          <h2 id="landmark-title" class="poster-title font-display">Houston Skyline &amp; Buffalo Bayou</h2>
-          <p id="landmark-desc" class="poster-desc">Mid-century starbursts over the Bayou City as Houston welcomes 2027.</p>
-        </div>
-        <div class="poster-meta">
-          <div class="poster-meta-top">Lone Star Midnight</div>
-          <div id="landmark-badge" class="poster-meta-sub">Vintage Silkscreen Canvas</div>
+          <h2 id="landmark-title" class="poster-title font-display">Here’s to 2027, Houston.</h2>
         </div>
       </div>
     </div>
@@ -1087,21 +921,15 @@
   <!-- 6. STAGE C: 2026 IN TEXAS EDITORIAL CARD (OPTIONAL REAL PHOTO / POSTER PANE) -->
   <section id="stage-editorial" class="stage-layer">
     <div id="editorial-card-container" class="editorial-card retro-panel">
-      <div class="editorial-accent-bar"></div>
       <div id="editorial-layout" class="editorial-layout">
+        <canvas id="toast-art" width="1000" height="563" hidden aria-hidden="true"></canvas>
         <div id="editorial-media-pane" class="editorial-media-pane hidden">
-          <img id="editorial-custom-img" alt="2026 Texas Highlight" />
-          <span id="editorial-media-tag" class="editorial-media-tag">2026 Archive</span>
+          <img id="editorial-custom-img" src="assets/artemis.jpg" alt="Illustrated Artemis II lunar flight" />
         </div>
         <div class="editorial-content">
-          <div class="editorial-top">
-            <span id="editorial-date" class="editorial-date-pill">APRIL 2026 • NASA ARTEMIS II</span>
-            <div id="editorial-icon" class="editorial-icon-box"></div>
-          </div>
           <h2 id="editorial-headline" class="editorial-headline font-display">Humanity Returns to the Moon.</h2>
-          <div class="editorial-rule"></div>
           <p id="editorial-body" class="editorial-body"></p>
-          <div id="editorial-stats" class="editorial-stats"></div>
+          <p id="editorial-date" class="story-date"></p>
         </div>
       </div>
     </div>
@@ -1110,16 +938,15 @@
   <!-- 7. STAGE D: HYBRID FINAL-MINUTE VIDEO / MOTION SEQUENCE -->
   <section id="stage-motion" class="stage-layer">
     <div class="motion-frame">
-      <canvas id="motion-canvas"></canvas>
-      <video id="motion-video" class="hidden" playsinline muted></video>
+      <div class="poster-art">
+        <canvas id="motion-canvas"></canvas>
+        <video id="motion-video" class="hidden" playsinline muted></video>
+        <canvas id="film-art" width="1440" height="810" aria-hidden="true"></canvas>
+      </div>
       <div class="poster-lower-third">
         <div>
-          <div class="poster-kicker">
-            <span class="poster-kicker-bar"></span>
-            <span>Final Minute • Feature Sequence</span>
-          </div>
           <h2 id="motion-title" class="poster-title font-display">Texas to the Stars</h2>
-          <p id="motion-subtitle" class="poster-desc">From the Gulf Coast to the lunar horizon — Houston reaches for 2027.</p>
+          <p id="motion-subtitle" class="poster-desc">One giant leap into a new year.</p>
         </div>
       </div>
     </div>
@@ -1127,42 +954,34 @@
 
   <!-- 8. STAGE E: UNINTERRUPTED 10-SECOND FINAL COUNTDOWN -->
   <section id="stage-finale" class="stage-layer">
-    <div id="shockwave-container"></div>
+    <div class="finale-rays" aria-hidden="true"></div>
+    <div id="shockwave-container" aria-hidden="true"></div>
     <div class="clock-stage-inner" style="position:relative; z-index:2;">
-      <div class="finale-kicker">Houston, Texas • Countdown to 2027</div>
       <div id="finale-digit" class="tabular-nums">10</div>
+      <h2 id="finale-cheer" class="finale-cheer font-display">Houston, count it down!</h2>
     </div>
   </section>
 
   <!-- 9. STAGE F: MIDNIGHT CELEBRATION -->
   <section id="stage-midnight" class="stage-layer" style="pointer-events:none;">
     <div class="midnight-inner">
-      <div class="midnight-badge">★ January 1, 2027 • 12:00 AM CST ★</div>
-      <h1 class="midnight-title font-display">Happy New Year<br /><span class="midnight-year">2027</span></h1>
-      <p class="midnight-city">Houston, Texas</p>
+      <h1 class="midnight-title font-display">Happy New Year,<br />Houston.<br /><span class="midnight-year">2027</span></h1>
+      <p class="midnight-city">Here’s to all of us.</p>
     </div>
   </section>
 
   <!-- 10. WELCOME OVERLAY (Unlocks Audio, Fullscreen & Wake Lock) -->
   <div id="welcome-overlay" class="modal-backdrop">
     <div class="welcome-card retro-panel">
-      <div class="editorial-accent-bar" style="position:absolute; top:0; left:0; right:0;"></div>
-      <div class="emblem-circle" style="margin:0 auto 18px; width:56px; height:56px;">
-        <svg width="26" height="26" viewBox="0 0 24 24" fill="#eab346" aria-hidden="true">
-          <path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7-6.2-3.7-6.2 3.7 1.6-7-5.4-4.7 7.1-.6z"/>
-        </svg>
-      </div>
-      <div class="poster-kicker" style="justify-content:center; margin-bottom:4px;">Houston, Texas • CST</div>
-      <h1 class="font-display">Lone Star Midnight 2027</h1>
-      <p>
-        A 100% offline-ready mid-century Texas New Year's countdown for your Chromebook &amp; TV.
-        Automatically loads files from an <strong>assets/</strong> folder next to this HTML file, or press
-        <strong>H</strong> anytime for the Host Bar &amp; live Asset Tester.
-      </p>
-      <button id="btn-start-party" class="btn-primary">Start Party Mode (Fullscreen + Audio + Wake Lock)</button>
-      <button id="btn-preview-window" class="btn-secondary">Preview Without Fullscreen</button>
+      <h1 class="font-display">Here’s to 2027,<br />Houston.</h1>
+      <p>New York can have its midnight.<br />This one’s ours.</p>
+      <button id="btn-start-party" class="btn-primary">Start the party</button>
+      <button id="btn-preview-window" class="btn-secondary">Stay in this window</button>
+      <p class="welcome-hint">Sound on. Press H for host controls.</p>
     </div>
   </div>
+
+  <button id="audio-retry" class="ctrl-btn hidden">Enable sound</button>
 
   <!-- 11. HOST TOGGLE PILL -->
   <button id="host-toggle-pill" class="retro-panel" title="Host Controls (Press H)">
@@ -1183,13 +1002,13 @@
         <button data-jump="266" class="ctrl-btn jump-btn">11:55:34 (Artemis II)</button>
         <button data-jump="170" class="ctrl-btn jump-btn">11:57:10 (Midterms)</button>
         <button data-jump="65" class="ctrl-btn jump-btn">11:58:55 (Final Min)</button>
-        <button data-jump="13" class="ctrl-btn jump-btn">11:59:47 (10s Finale)</button>
+        <button data-jump="13" class="ctrl-btn jump-btn">Replay finale</button>
       </div>
       <div class="host-group">
         <button id="btn-open-assets" class="ctrl-btn accent">Drop-In Assets</button>
         <button id="btn-fullscreen" class="ctrl-btn">⛶ Fullscreen</button>
         <span id="wakelock-status" class="ctrl-btn" style="cursor:default; opacity:0.8;">WakeLock: Off</span>
-        <button id="btn-close-host" class="ctrl-btn">✕</button>
+        <button id="btn-close-host" aria-label="Close host controls" class="ctrl-btn">✕</button>
       </div>
     </div>
 
@@ -1202,13 +1021,17 @@
 
       <div class="scrubber-wrap">
         <span class="scrubber-label">11:55</span>
-        <input id="show-scrubber" type="range" min="0" max="315" step="1" value="0" class="retro-slider" />
+        <input id="show-scrubber" aria-label="Simulated show time" type="range" min="0" max="315" step="1" value="0" class="retro-slider" />
         <span class="scrubber-label">12:00:15</span>
       </div>
 
       <div class="host-group">
-        <button id="btn-mute" class="ctrl-btn" title="Mute / Unmute">🔊</button>
-        <input id="volume-slider" type="range" min="0" max="1" step="0.05" value="0.7" class="retro-slider" style="width:82px;" />
+        <button id="btn-enable-audio" class="ctrl-btn accent">Enable sound</button>
+        <button id="btn-music" class="ctrl-btn" aria-pressed="true">Music on</button>
+        <button id="btn-mute" class="ctrl-btn" aria-pressed="false">Mute</button>
+        <label for="volume-slider">Volume</label>
+        <input id="volume-slider" aria-label="Master volume" type="range" min="0" max="1" step="0.05" value="0.7" class="retro-slider" style="width:100px;" />
+        <output id="volume-value" for="volume-slider">70%</output>
       </div>
     </div>
   </aside>
@@ -1218,12 +1041,12 @@
     <div class="asset-dialog retro-panel">
       <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px;">
         <div>
-          <h3 class="font-display" style="margin:0; font-size:24px; color:var(--cream);">Local &amp; Drop-In Assets</h3>
+          <h2 class="font-display" style="margin:0; font-size:24px; color:var(--cream);">Local &amp; Drop-In Assets</h2>
           <p style="margin:4px 0 0; font-size:12px; color:var(--cream-muted);">
             Files placed in an <code>assets/</code> folder next to this HTML file load automatically. You can also test any file right now below.
           </p>
         </div>
-        <button id="btn-close-assets" class="ctrl-btn">✕</button>
+        <button id="btn-close-assets" aria-label="Close local assets" class="ctrl-btn">✕</button>
       </div>
 
       <div class="asset-section-title">Texas Landmark Posters (assets/*.jpg | .jpeg | .png)</div>
@@ -1246,9 +1069,9 @@
         </label>
       </div>
 
-      <div class="asset-section-title">Midnight Celebration Track (assets/midnight.ogg | .mp3 | .wav)</div>
+      <div class="asset-section-title">Midnight Celebration Track</div>
       <label class="asset-slot">
-        <span class="asset-slot-name">Midnight Audio (e.g., U.S. Army Band Auld Lang Syne)</span>
+        <span class="asset-slot-name">Houston Jubilee · GarageBand mix</span>
         <span id="status-midnight-audio" class="asset-slot-status">Fallback: Offline Web Audio Fanfare + Fireworks</span>
         <input type="file" accept="audio/*" data-asset-type="audio" data-asset-idx="0" class="hidden asset-input" />
       </label>
@@ -1284,115 +1107,32 @@
         ['assets/video1.mp4', 'assets/video1.webm'],
         ['assets/video2.mp4', 'assets/video2.webm']
       ],
-      midnightAudio: ['assets/midnight.ogg', 'assets/midnight.mp3', 'assets/midnight.wav']
+      midnightAudio: ['assets/houston-jubilee.m4a', 'assets/midnight.ogg', 'assets/midnight.mp3', 'assets/midnight.wav']
     };
 
-    // 10 Alternating Spotlights from 11:55:00 to 11:59:00 (24s cycle: 12s clock + 12s spotlight)
+    // Durations in seconds. Align the evening rotation to 11 PM in Houston.
+    const PRE_SHOW = { clock: 15, art: 30 };
+    const FINAL_CLOCK = 6;
     const SHOW_SLOTS = [
-      {
-        type: 'landmark',
-        landmarkId: 'houston',
-        kicker: 'Texas Travel Poster • 01',
-        title: 'Houston Skyline & Buffalo Bayou',
-        desc: 'Atomic-age starbursts lighting up the Bayou City as Houston counts down to 2027.'
-      },
-      {
-        type: 'editorial',
-        editorialId: 'artemis',
-        mediaTag: 'NASA • Artemis II',
-        date: 'APRIL 2026 • NASA ARTEMIS II',
-        headline: 'Humanity Returns to the Moon.',
-        body: 'From April 1–10, 2026, astronauts Reid Wiseman, Victor Glover, Christina Koch, and Jeremy Hansen completed the first crewed lunar flyby in over 50 years—guided by Mission Control at NASA Johnson Space Center, surpassing Apollo 13’s distance record before returning home to Houston.',
-        icon: 'moon',
-        stats: [
-          { label: 'Mission Control', value: 'Houston, TX' },
-          { label: 'Milestone', value: '252,756 Miles Out' },
-          { label: 'Crew Return', value: 'April 2026' }
-        ]
-      },
-      {
-        type: 'landmark',
-        landmarkId: 'spacecenter',
-        kicker: 'Texas Travel Poster • 02',
-        title: 'Space Center Houston Rocket Park',
-        desc: 'Honoring the city that guides humanity skyward, glowing beneath a crescent Texas moon.'
-      },
-      {
-        type: 'editorial',
-        editorialId: 'worldcup',
-        mediaTag: '2026 World Cup',
-        date: 'JUNE–JULY 2026 • FIFA WORLD CUP IN TEXAS',
-        headline: 'The World Came to Play.',
-        body: 'Sixteen unforgettable FIFA World Cup 2026 matches electrified Texas: seven packed matches at Houston’s NRG Stadium—including a July 4 Round of 16 showdown—and nine matches at Dallas’s AT&T Stadium, culminating in the July 14 Semi-Final.',
-        icon: 'globe',
-        stats: [
-          { label: 'Texas Matches', value: '16 Games' },
-          { label: 'Houston Host', value: 'NRG Stadium' },
-          { label: 'Dallas Host', value: 'July 14 Semi-Final' }
-        ]
-      },
-      {
-        type: 'landmark',
-        landmarkId: 'dallas',
-        kicker: 'Texas Travel Poster • 03',
-        title: 'Dallas Reunion Tower & Trinity River',
-        desc: 'The iconic geodesic sphere shining bright above the Margaret Hunt Hill Bridge.'
-      },
-      {
-        type: 'editorial',
-        editorialId: 'midterms',
-        mediaTag: 'Texas • Nov 2026',
-        date: 'NOVEMBER 3, 2026 • TEXAS AT THE POLLS',
-        headline: '9.8 Million Voices.',
-        body: 'Nearly 9.8 million Texans turned out for a historic midterm election, led by record civic participation across Harris County and urban centers—ushering in a new chapter of divided state leadership heading into 2027.',
-        icon: 'star',
-        stats: [
-          { label: 'Statewide Turnout', value: '9.8 Million Ballots' },
-          { label: 'Local Impact', value: 'Record Harris Co. Vote' },
-          { label: '2027 Chapter', value: 'Divided Leadership' }
-        ]
-      },
-      {
-        type: 'landmark',
-        landmarkId: 'austin',
-        kicker: 'Texas Travel Poster • 04',
-        title: 'Austin & The Texas State Capitol',
-        desc: 'Warm granite dome and Congress Avenue glowing under celebratory midnight fireworks.'
-      },
-      {
-        type: 'editorial',
-        editorialId: 'starbase',
-        mediaTag: 'Starbase, TX',
-        date: 'DECEMBER 2026 • STARSHIP DOUBLE CATCH',
-        headline: 'Spaceflight History at Starbase.',
-        body: 'Just days before the New Year, Flight 16 on the South Texas coast achieved the first-ever full orbital rocket recovery—catching both booster and ship safely back at the launch tower.',
-        icon: 'rocket',
-        stats: [
-          { label: 'Location', value: 'Starbase, TX' },
-          { label: 'Flight 16', value: 'Booster + Ship Catch' },
-          { label: 'Achievement', value: 'Full Orbital Recovery' }
-        ]
-      },
-      {
-        type: 'landmark',
-        landmarkId: 'sanantonio',
-        kicker: 'Texas Travel Poster • 05',
-        title: 'San Antonio River Walk & The Alamo',
-        desc: 'Festive riverboats and illuminated limestone arches celebrating another year in Texas.'
-      },
-      {
-        type: 'editorial',
-        editorialId: null,
-        date: 'DECEMBER 31, 2026 • HOUSTON, TEXAS',
-        headline: 'Cheers to 2026, Texas.',
-        body: 'From the Bayou to the Moon and back, what a year across the Lone Star State. Raise your glasses, gather in the living room, and get ready—only one minute remains until 2027.',
-        icon: 'sparkles',
-        stats: [
-          { label: 'Up Next', value: 'The Final Minute' },
-          { label: 'Time Zone', value: 'Houston • CST' },
-          { label: 'Welcome', value: '2027' }
-        ]
-      }
+      { type: 'landmark', landmarkId: 'houston', title: 'Here’s to 2027, Houston.' },
+      { type: 'editorial', editorialId: 'artemis', date: 'April 2026',
+        headline: 'Around the Moon. Back home.',
+        body: 'Artemis II took four astronauts farther from Earth than ever before.' },
+      { type: 'landmark', landmarkId: 'spacecenter', title: 'Houston, we have a new year.' },
+      { type: 'editorial', editorialId: 'worldcup', date: 'Summer 2026',
+        headline: 'The world came to play.',
+        body: 'The World Cup came to Texas. Seven Houston matches. Nine in Dallas.' },
+      { type: 'landmark', landmarkId: 'dallas', title: 'A little sparkle from Dallas.' },
+      { type: 'editorial', editorialId: 'midterms', date: 'November 3, 2026',
+        headline: '9.8 million voices.',
+        body: 'Texans turned out for the midterms. A year to make your voice heard.' },
+      { type: 'landmark', landmarkId: 'austin', title: 'Goodnight, 2026. Love, Austin.' },
+      { type: 'editorial', editorialId: 'starbase', date: 'December 2026',
+        headline: 'One flight. Two catches.',
+        body: 'Starship Flight 16 brought both ship and booster home to Starbase.' },
+      { type: 'landmark', landmarkId: 'sanantonio', title: 'San Antonio, all lit up.' },
+      { type: 'editorial', editorialId: null, date: '',
+        headline: 'Here’s to 2027, Houston.', body: 'Glasses up. Our midnight is almost here.' }
     ];
 
     // Active loaded media assets (populated by local folder auto-probe or manual drop-in)
@@ -1461,6 +1201,7 @@
       // Probe Midnight Audio
       probeMediaElementList('audio', LOCAL_ASSETS.midnightAudio, (foundPath) => {
         customAssets.midnightAudio = foundPath;
+        document.getElementById('midnight-custom-audio').src = foundPath;
         updateAssetStatus('status-midnight-audio', `Auto-loaded: ${foundPath}`, true);
       });
     }
@@ -1481,6 +1222,19 @@
         this.masterGain = null;
         this.volume = 0.7;
         this.muted = false;
+        this.musicOn = true;
+        this.started = false;
+        this.sources = new Set();
+        this.voiceGains = new WeakMap();
+        this.musicSources = new Set();
+        this.nextChord = 0;
+        this.chordIndex = 0;
+        this.riser = null;
+        this.epoch = 0;
+        this.media = document.getElementById('midnight-custom-audio');
+        this.mediaBlocked = false;
+        this.primed = false;
+        this.priming = false;
       }
 
       init() {
@@ -1491,33 +1245,203 @@
             this.ctx = new AudioCtx();
             this.masterGain = this.ctx.createGain();
             this.masterGain.gain.value = this.muted ? 0 : this.volume;
-            this.masterGain.connect(this.ctx.destination);
+            const limiter = this.ctx.createDynamicsCompressor();
+            limiter.threshold.value = -12;
+            limiter.knee.value = 12;
+            limiter.ratio.value = 6;
+            this.masterGain.connect(limiter);
+            limiter.connect(this.ctx.destination);
+            this.output = limiter;
+            this.ctx.onstatechange = () => this.updateControls();
           }
-          if (this.ctx.state === 'suspended') {
-            this.ctx.resume().catch(() => {});
+          if (this.ctx.state !== 'running') {
+            this.ctx.resume().then(() => this.updateControls()).catch(() => this.updateControls());
           }
+          this.updateControls();
         } catch (err) {
           console.warn('Web Audio unavailable:', err);
         }
       }
 
+      get ready() {
+        return this.started && this.ctx?.state === 'running' && !(simMode && simPaused) && !isScrubbing;
+      }
+
       setVolume(val) {
-        this.volume = val;
-        if (this.masterGain && this.ctx) {
-          this.masterGain.gain.setTargetAtTime(this.muted ? 0 : this.volume, this.ctx.currentTime, 0.03);
-        }
+        this.volume = Math.max(0, Math.min(1, val));
+        if (this.volume > 0) this.muted = false;
+        this.syncVolume();
       }
 
       setMuted(m) {
         this.muted = m;
-        if (this.masterGain && this.ctx) {
+        if (!m && this.volume === 0) this.volume = 0.7;
+        this.syncVolume();
+      }
+
+      syncVolume() {
+        if (this.ctx && this.masterGain) {
           this.masterGain.gain.setTargetAtTime(this.muted ? 0 : this.volume, this.ctx.currentTime, 0.03);
         }
+        this.media.volume = this.volume;
+        this.media.muted = this.muted || !this.musicOn;
+        this.updateControls();
+      }
+
+      updateControls() {
+        const running = this.ctx?.state === 'running';
+        document.getElementById('btn-enable-audio').textContent = running && !this.mediaBlocked ? 'Sound ready' : 'Enable sound';
+        document.getElementById('audio-retry').classList.toggle('hidden', !this.started || (running && !this.mediaBlocked));
+        const mute = document.getElementById('btn-mute');
+        mute.textContent = this.muted ? 'Unmute' : 'Mute';
+        mute.setAttribute('aria-pressed', String(this.muted));
+        document.getElementById('volume-slider').value = this.volume;
+        document.getElementById('volume-value').textContent = `${Math.round(this.volume * 100)}%`;
+        const music = document.getElementById('btn-music');
+        music.textContent = this.musicOn ? 'Music on' : 'Music off';
+        music.setAttribute('aria-pressed', String(this.musicOn));
+      }
+
+      track(source, nodes = [], collection = this.sources) {
+        collection.add(source);
+        this.voiceGains.set(source, nodes.find(node => node instanceof GainNode));
+        source.addEventListener('ended', () => {
+          collection.delete(source);
+          source.disconnect();
+          nodes.forEach(node => node.disconnect());
+        }, { once: true });
+      }
+
+      stopSources(collection) {
+        for (const source of collection) {
+          try {
+            const now = this.ctx.currentTime;
+            const gain = this.voiceGains.get(source)?.gain;
+            if (gain) {
+              gain.cancelScheduledValues(now);
+              gain.setTargetAtTime(0, now, 0.008);
+            }
+            source.stop(now + 0.04);
+          } catch { /* Already ended. */ }
+        }
+        collection.clear();
+      }
+
+      stopSynth() {
+        this.stopSources(this.sources);
+        this.stopSources(this.musicSources);
+        this.riser = null;
+        this.nextChord = 0;
+      }
+
+      stopAll() {
+        ++this.epoch; // Invalidates in-flight media promises and prime callbacks.
+        this.media.pause();
+        this.media.currentTime = 0;
+        this.priming = false;
+        this.mediaBlocked = false;
+        this.stopSynth();
+        this.syncVolume();
+      }
+
+      primeMedia() {
+        if (this.primed || this.priming || !customAssets.midnightAudio) return;
+        const epoch = this.epoch;
+        this.priming = true;
+        this.media.muted = true;
+        this.media.play().then(() => {
+          if (epoch !== this.epoch) return;
+          this.media.pause();
+          this.media.currentTime = 0;
+          this.primed = true;
+        }).catch(() => { /* A later gesture can retry; Web Audio remains available. */ }).finally(() => {
+          if (epoch !== this.epoch) return;
+          this.priming = false;
+          this.syncVolume();
+        });
+      }
+
+      playMidnightTrack(offset = 0) {
+        if (!this.musicOn || !customAssets.midnightAudio) return;
+        const epoch = ++this.epoch;
+        this.priming = false;
+        this.syncVolume();
+        if (Number.isFinite(this.media.duration) && offset >= this.media.duration) return;
+        this.media.currentTime = Math.max(0, offset);
+        this.media.play().then(() => {
+          if (epoch !== this.epoch) return;
+          this.mediaBlocked = false;
+          this.updateControls();
+        }).catch(error => {
+          if (epoch !== this.epoch || error.name === 'AbortError') return;
+          this.mediaBlocked = true;
+          this.updateControls();
+        });
+      }
+
+      // Original, locally synthesized chord bed. No samples, melody, or network.
+      updateMusic(remSec) {
+        if (!this.ready || !this.musicOn || this.muted) return;
+        if (remSec <= 10) {
+          this.stopSources(this.musicSources);
+          return;
+        }
+        const now = this.ctx.currentTime;
+        if (now < this.nextChord) return;
+        const lift = Math.max(0, 1 - remSec / 300);
+        const beat = .61 - .18 * lift;
+        this.nextChord = now + 4 * beat;
+        const chords = [[130.81,329.63,392,523.25], [174.61,349.23,440,523.25],
+          [164.81,329.63,392,587.33], [196,293.66,392,493.88]];
+        const chord = chords[this.chordIndex++ % chords.length];
+        // Plucked downbeats, syncopated upper voices, then a brighter octave answer.
+        const pluck = (freq, beats, level, duration) => {
+          const start = now + beats * beat;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = freq < 240 ? 'triangle' : 'sine';
+          osc.frequency.value = freq;
+          gain.gain.setValueAtTime(.0001, start);
+          gain.gain.exponentialRampToValueAtTime(level * (1 + lift * .7), start + .025);
+          gain.gain.exponentialRampToValueAtTime(.0001, start + duration);
+          osc.connect(gain);
+          gain.connect(this.masterGain);
+          this.track(osc, [gain], this.musicSources);
+          osc.start(start);
+          osc.stop(start + duration);
+        };
+        pluck(chord[0], 0, .055, beat*2);
+        pluck(chord[0]*1.5, 2, .042, beat*1.6);
+        chord.slice(1).forEach((freq,i) => {
+          pluck(freq, .5 + i*.075, .031, beat*2.3);
+          pluck(freq, 2.5 + i*.08, .022, beat*1.5);
+          if (remSec < 90) pluck(freq*2, 3 + i*.31, .013, beat*.9);
+        });
+      }
+
+      startRiser(seconds) {
+        if (!this.ready || this.muted || this.riser) return;
+        const now = this.ctx.currentTime;
+        const duration = Math.max(0.1, seconds);
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(160 + (10 - seconds) * 35, now);
+        osc.frequency.exponentialRampToValueAtTime(1200, now + duration);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(0.07, now + duration * 0.8);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+        osc.connect(gain);
+        gain.connect(this.masterGain);
+        this.track(osc, [gain]);
+        this.riser = osc;
+        osc.start(now);
+        osc.stop(now + duration);
       }
 
       // Warm retro vibraphone chime for slide transitions
       playSpotlightChime() {
-        if (!this.ctx || this.muted) return;
+        if (!this.ready || this.muted) return;
         const now = this.ctx.currentTime;
         const notes = [523.25, 659.25, 783.99, 1046.5];
         notes.forEach((freq, i) => {
@@ -1530,6 +1454,7 @@
           gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.085 + 1.35);
           osc.connect(gain);
           gain.connect(this.masterGain);
+          this.track(osc, [gain]);
           osc.start(now + i * 0.085);
           osc.stop(now + i * 0.085 + 1.45);
         });
@@ -1537,7 +1462,7 @@
 
       // Crisp mechanical clock tick for the final minute
       playTick(strong = false) {
-        if (!this.ctx || this.muted) return;
+        if (!this.ready || this.muted) return;
         const now = this.ctx.currentTime;
         const osc = this.ctx.createOscillator();
         const gain = this.ctx.createGain();
@@ -1548,13 +1473,14 @@
         gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.08);
         osc.connect(gain);
         gain.connect(this.masterGain);
+        this.track(osc, [gain]);
         osc.start(now);
         osc.stop(now + 0.09);
       }
 
       // Ascending major-scale bell + sub-pulse for 10..1
       playFinaleTone(secLeft) {
-        if (!this.ctx || this.muted) return;
+        if (!this.ready || this.muted) return;
         const now = this.ctx.currentTime;
         const scale = [261.63, 293.66, 329.63, 349.23, 392.00, 440.00, 493.88, 523.25, 587.33, 659.25];
         const idx = Math.max(0, Math.min(9, 10 - secLeft));
@@ -1569,26 +1495,48 @@
         gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.85);
         osc.connect(gain);
         gain.connect(this.masterGain);
+        this.track(osc, [gain]);
         osc.start(now);
         osc.stop(now + 0.9);
 
         const sub = this.ctx.createOscillator();
         const subGain = this.ctx.createGain();
         sub.type = 'sine';
-        sub.frequency.setValueAtTime(110, now);
-        sub.frequency.exponentialRampToValueAtTime(55, now + 0.24);
-        subGain.gain.setValueAtTime(0.22, now);
+        sub.frequency.setValueAtTime(130, now);
+        sub.frequency.exponentialRampToValueAtTime(42, now + 0.24);
+        subGain.gain.setValueAtTime(0.32 + (10 - secLeft) * 0.016, now);
         subGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.3);
         sub.connect(subGain);
         subGain.connect(this.masterGain);
+        this.track(sub, [subGain]);
         sub.start(now);
         sub.stop(now + 0.32);
+        this.playFireworkBurst(.24 + idx * .034);
+        // A drum roll subdivides the last five beats and resolves on midnight.
+        const hits = secLeft <= 2 ? 8 : secLeft <= 5 ? 4 : 2;
+        for (let i = 1; i < hits; i++) {
+          const start = now + i / hits;
+          const drum = this.ctx.createOscillator();
+          const level = this.ctx.createGain();
+          drum.type = 'triangle';
+          drum.frequency.setValueAtTime(220 + idx * 12, start);
+          drum.frequency.exponentialRampToValueAtTime(68, start + .105);
+          level.gain.setValueAtTime(.0001, start);
+          level.gain.exponentialRampToValueAtTime(.12 + i / hits * .13, start + .005);
+          level.gain.exponentialRampToValueAtTime(.0001, start + .14);
+          drum.connect(level);
+          level.connect(this.masterGain);
+          this.track(drum, [level]);
+          drum.start(start);
+          drum.stop(start + .145);
+        }
       }
 
       // Celebratory midnight fanfare chord
       playMidnightFanfare() {
-        if (!this.ctx || this.muted) return;
+        if (!this.ready || this.muted) return;
         const now = this.ctx.currentTime;
+        for (const delay of [0, .22, .51, .96]) this.playFireworkBurst(.46, delay);
         const chord = [261.63, 329.63, 392.00, 493.88, 587.33, 783.99, 1046.5];
         chord.forEach((freq, i) => {
           const osc = this.ctx.createOscillator();
@@ -1604,15 +1552,16 @@
           osc.connect(filter);
           filter.connect(gain);
           gain.connect(this.masterGain);
+          this.track(osc, [gain, filter]);
           osc.start(now + i * 0.04);
           osc.stop(now + 3.7);
         });
       }
 
       // Firework burst sound
-      playFireworkBurst() {
-        if (!this.ctx || this.muted) return;
-        const now = this.ctx.currentTime;
+      playFireworkBurst(level = .24, delay = 0) {
+        if (!this.ready || this.muted) return;
+        const now = this.ctx.currentTime + delay;
         const bufferSize = Math.floor(this.ctx.sampleRate * 0.85);
         const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
         const data = buffer.getChannelData(0);
@@ -1626,11 +1575,12 @@
         filter.frequency.setValueAtTime(700 + Math.random() * 450, now);
         filter.frequency.exponentialRampToValueAtTime(95, now + 0.7);
         const gain = this.ctx.createGain();
-        gain.gain.setValueAtTime(0.24, now);
+        gain.gain.setValueAtTime(level, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.8);
         noise.connect(filter);
         filter.connect(gain);
         gain.connect(this.masterGain);
+        this.track(noise, [filter, gain]);
         noise.start(now);
       }
     }
@@ -1649,6 +1599,7 @@
     const particles = [];
     let isMidnightMode = false;
     let isFinaleAccelerate = false;
+    let lastFireworkSound = 0;
 
     const RETRO_PALETTE = ['#eab346', '#f6ecd4', '#d45c36', '#3d8b96'];
 
@@ -1689,6 +1640,7 @@
     }
 
     function resizeBgCanvas() {
+      lastBackdropTime = null;
       bgW = bgCanvas.width = window.innerWidth;
       bgH = bgCanvas.height = window.innerHeight;
       if (retroStars.length === 0) {
@@ -1718,6 +1670,7 @@
     }
 
     function spawnFirework(x, y) {
+      if (reducedMotion.matches) return;
       const color = RETRO_PALETTE[Math.floor(Math.random() * RETRO_PALETTE.length)];
       const count = 40;
       for (let i = 0; i < count; i++) {
@@ -1733,10 +1686,21 @@
           size: i % 2 === 0 ? 3.2 : 2.1
         });
       }
-      sound.playFireworkBurst();
+      const secondsAfterMidnight = simMode ? -simRemainingSec : (Date.now() - TARGET_MIDNIGHT_MS) / 1000;
+      if (sound.ready && secondsAfterMidnight < 15 && performance.now() - lastFireworkSound > 650) {
+        lastFireworkSound = performance.now();
+        sound.playFireworkBurst();
+      }
     }
 
+    let showRemaining = 0;
+    let lastBackdropTime = null;
     function drawBgLoop() {
+      if (simPaused && lastBackdropTime === showRemaining) {
+        requestAnimationFrame(drawBgLoop);
+        return;
+      }
+      lastBackdropTime = showRemaining;
       // Flat mid-century midnight navy gradient
       const grad = bgCtx.createLinearGradient(0, 0, 0, bgH);
       grad.addColorStop(0, '#091726');
@@ -1752,7 +1716,7 @@
       bgCtx.fillStyle = glow;
       bgCtx.fillRect(0, 0, bgW, bgH);
 
-      const speedMult = isFinaleAccelerate ? 3.0 : 1;
+      const speedMult = reducedMotion.matches ? 0 : (isFinaleAccelerate ? 3.0 : 1);
 
       // Retro four-point diamonds & dots
       for (const s of retroStars) {
@@ -1777,25 +1741,9 @@
         drawAtomicBurst(bgCtx, b.x, b.y, b.r, b.rays, b.color, a, b.phase * 0.25);
       }
 
-      // Geometric Houston skyline silhouette + retro fireworks at midnight
+      window.drawShowArt?.(bgCtx, bgW, bgH, currentStage, showRemaining);
       if (isMidnightMode) {
-        const baseY = bgH;
-        const blocks = [
-          [0.06, 0.14, '#16334d'], [0.13, 0.22, '#3d8b96'], [0.21, 0.19, '#d45c36'],
-          [0.29, 0.29, '#16334d'], [0.37, 0.24, '#eab346'], [0.45, 0.34, '#3d8b96'],
-          [0.54, 0.27, '#d45c36'], [0.63, 0.31, '#16334d'], [0.72, 0.21, '#eab346'],
-          [0.80, 0.25, '#3d8b96'], [0.88, 0.16, '#d45c36']
-        ];
-        blocks.forEach(([xp, hp, col]) => {
-          const bw = bgW * 0.055;
-          const bh = bgH * hp * 0.45;
-          bgCtx.globalAlpha = 0.35;
-          bgCtx.fillStyle = col;
-          bgCtx.fillRect(bgW * xp, baseY - bh, bw, bh);
-          bgCtx.globalAlpha = 1;
-        });
-
-        if (Math.random() < 0.048) {
+        if (sound.started && !reducedMotion.matches && Math.random() < 0.025) {
           spawnFirework(bgW * (0.14 + Math.random() * 0.72), bgH * (0.14 + Math.random() * 0.38));
         }
       }
@@ -1961,12 +1909,12 @@
     const motionCanvas = document.getElementById('motion-canvas');
     const mCtx = motionCanvas.getContext('2d');
     let activeMotionIdx = null;
-    let motionStartTime = 0;
 
-    function renderMotionFallback(idx, now) {
+
+    function renderMotionFallback(idx, progress) {
       const w = motionCanvas.width = motionCanvas.clientWidth || 1200;
       const h = motionCanvas.height = motionCanvas.clientHeight || 700;
-      const progress = Math.min(1, Math.max(0, (now - motionStartTime) / 10000));
+
 
       mCtx.fillStyle = '#0e2235';
       mCtx.fillRect(0, 0, w, h);
@@ -2025,20 +1973,6 @@
     }
 
     /* =========================================================================
-       7. EDITORIAL ICON HELPER
-       ========================================================================= */
-    function getEditorialIconSVG(name) {
-      const icons = {
-        moon: '<svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>',
-        globe: '<svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>',
-        star: '<svg width="22" height="22" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7-6.2-3.7-6.2 3.7 1.6-7-5.4-4.7 7.1-.6z"/></svg>',
-        rocket: '<svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 2c3.5 2.5 5 6.5 5 11l-5 3-5-3c0-4.5 1.5-8.5 5-11zM7 13l-3 4 4-1M17 13l3 4-4-1M12 16v5"/></svg>',
-        sparkles: '<svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 3l1.8 4.8L18.5 9.5l-4.7 1.7L12 16l-1.8-4.8L5.5 9.5l4.7-1.7L12 3z"/></svg>'
-      };
-      return icons[name] || icons.star;
-    }
-
-    /* =========================================================================
        8. TIME & SHOW STATE MACHINE
        ========================================================================= */
     let simMode = false;
@@ -2050,6 +1984,8 @@
     let lastSlotIndex = -1;
     let lastWholeSecond = -999;
     let midnightTriggered = false;
+    let isScrubbing = false;
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
     const stages = {
       clock: document.getElementById('stage-clock'),
@@ -2073,7 +2009,10 @@
 
     function switchStage(name) {
       if (currentStage === name) return;
+      if (currentStage === 'midnight' && name !== 'midnight') sound.stopAll();
+      if (currentStage === 'finale' && name !== 'finale') sound.stopSynth();
       currentStage = name;
+      document.body.dataset.stage = name;
       Object.entries(stages).forEach(([k, el]) => el.classList.toggle('active', k === name));
 
       const showMini = (name === 'landmark' || name === 'editorial' || name === 'motion');
@@ -2112,27 +2051,19 @@
     }
 
     function showLandmarkSlot(slot) {
-      document.getElementById('landmark-kicker').textContent = slot.kicker;
       document.getElementById('landmark-title').textContent = slot.title;
-      document.getElementById('landmark-desc').textContent = slot.desc;
 
       const customImg = document.getElementById('landmark-custom-img');
-      const badge = document.getElementById('landmark-badge');
       const assetUrl = customAssets.landmarks[slot.landmarkId];
+      customImg.alt = `${slot.landmarkId}: illustrated Texas New Year’s celebration`;
 
       if (assetUrl) {
         customImg.src = assetUrl;
-        customImg.classList.remove('hidden', 'ken-burns');
-        void customImg.offsetWidth;
-        customImg.classList.add('ken-burns');
+        customImg.classList.remove('hidden');
         landmarkCanvas.classList.add('hidden');
-        badge.textContent = 'Custom Vintage Poster';
       } else {
         customImg.classList.add('hidden');
-        landmarkCanvas.classList.remove('hidden', 'ken-burns');
-        void landmarkCanvas.offsetWidth;
-        landmarkCanvas.classList.add('ken-burns');
-        badge.textContent = 'Vintage Silkscreen Canvas';
+        landmarkCanvas.classList.remove('hidden');
       }
 
       activeLandmarkId = slot.landmarkId;
@@ -2144,18 +2075,17 @@
       document.getElementById('editorial-date').textContent = slot.date;
       document.getElementById('editorial-headline').textContent = slot.headline;
       document.getElementById('editorial-body').textContent = slot.body;
-      document.getElementById('editorial-icon').innerHTML = getEditorialIconSVG(slot.icon);
 
       // Optional real photo or poster pane for 2026 milestones
       const layoutEl = document.getElementById('editorial-layout');
       const mediaPane = document.getElementById('editorial-media-pane');
       const mediaImg = document.getElementById('editorial-custom-img');
-      const mediaTag = document.getElementById('editorial-media-tag');
       const editorialAsset = slot.editorialId ? customAssets.editorial[slot.editorialId] : null;
 
+      document.getElementById('toast-art').hidden = Boolean(slot.editorialId);
       if (editorialAsset) {
         mediaImg.src = editorialAsset;
-        mediaTag.textContent = slot.mediaTag || '2026 Archive';
+        mediaImg.alt = `${slot.editorialId}: illustrated 2026 milestone`;
         mediaPane.classList.remove('hidden');
         layoutEl.classList.add('has-media');
       } else {
@@ -2163,35 +2093,36 @@
         layoutEl.classList.remove('has-media');
       }
 
-      document.getElementById('editorial-stats').innerHTML = slot.stats.map(st => `
-        <div class="stat-tile">
-          <div class="stat-label">${st.label}</div>
-          <div class="stat-value">${st.value}</div>
-        </div>
-      `).join('');
 
       const container = document.getElementById('editorial-card-container');
       container.classList.remove('card-rise');
       void container.offsetWidth;
-      container.classList.add('card-rise');
+      if (!simPaused) container.classList.add('card-rise');
 
       switchStage('editorial');
       sound.playSpotlightChime();
     }
 
-    function showMotionSequence(idx, title, subtitle) {
+    function showMotionSequence(idx, title, subtitle, offset = 0) {
       if (activeMotionIdx === idx && currentStage === 'motion') return;
       activeMotionIdx = idx;
-      motionStartTime = performance.now();
+
       document.getElementById('motion-title').textContent = title;
       document.getElementById('motion-subtitle').textContent = subtitle;
 
       if (customAssets.videos[idx]) {
         elMotionVideo.src = customAssets.videos[idx];
-        elMotionVideo.currentTime = 0;
+        const seek = () => {
+          if (activeMotionIdx === idx) elMotionVideo.currentTime = Math.min(offset, Math.max(0, elMotionVideo.duration - 0.05));
+        };
+        elMotionVideo.addEventListener('loadedmetadata', seek, { once: true });
         elMotionVideo.classList.remove('hidden');
         motionCanvas.classList.add('hidden');
-        elMotionVideo.play().catch(() => {});
+        if (!simPaused && !reducedMotion.matches) elMotionVideo.play().catch(() => {
+          if (activeMotionIdx !== idx) return;
+          elMotionVideo.classList.add('hidden');
+          motionCanvas.classList.remove('hidden');
+        });
       } else {
         elMotionVideo.classList.add('hidden');
         motionCanvas.classList.remove('hidden');
@@ -2201,17 +2132,30 @@
       sound.playSpotlightChime();
     }
 
-    function triggerShockwave() {
+    reducedMotion.addEventListener('change', () => {
+      particles.length = 0;
+      elShockwaves.replaceChildren();
+      if (currentStage !== 'motion') return;
+      const idx = activeMotionIdx;
+      activeMotionIdx = null;
+      elMotionVideo.pause();
+      showMotionSequence(idx, document.getElementById('motion-title').textContent,
+        document.getElementById('motion-subtitle').textContent, (idx === 0 ? 48 : 28) - showRemaining);
+    });
+
+    function triggerShockwave(echo = false) {
+      if (reducedMotion.matches || simPaused || isScrubbing) return;
       const ring = document.createElement('div');
-      ring.className = 'shockwave-ring';
+      ring.className = echo ? 'shockwave-ring echo' : 'shockwave-ring';
       elShockwaves.appendChild(ring);
-      setTimeout(() => ring.remove(), 1000);
+      ring.addEventListener('animationend', () => ring.remove(), { once: true });
     }
 
     function updateShowLoop(now) {
       const dt = (now - lastTickPerf) / 1000;
       lastTickPerf = now;
 
+      let insertTime = 0;
       let remSec;
       let currentHoustonMs;
       if (simMode) {
@@ -2223,12 +2167,14 @@
         remSec = (TARGET_MIDNIGHT_MS - currentHoustonMs) / 1000;
       }
 
+      showRemaining = remSec;
+      sound.updateMusic(remSec);
       const formatted = formatCountdown(remSec);
       elMainDigits.textContent = formatted;
       elMiniDigits.textContent = formatted;
       elLocalTime.textContent = formatHoustonLocalTime(currentHoustonMs);
 
-      if (remSec <= 300 && remSec >= -15) {
+      if (!isScrubbing && remSec <= 300 && remSec >= -15) {
         elScrubber.value = Math.round(300 - remSec);
       }
 
@@ -2239,8 +2185,8 @@
       if (activeLandmarkId && currentStage === 'landmark' && !customAssets.landmarks[activeLandmarkId]) {
         renderLandmarkFallback(activeLandmarkId, now);
       }
-      if (activeMotionIdx !== null && currentStage === 'motion' && !customAssets.videos[activeMotionIdx]) {
-        renderMotionFallback(activeMotionIdx, now);
+      if (activeMotionIdx !== null && currentStage === 'motion' && !motionCanvas.classList.contains('hidden')) {
+        renderMotionFallback(activeMotionIdx, reducedMotion.matches ? 0 : ((activeMotionIdx === 0 ? 48 : 28) - remSec) / 10);
       }
 
       // PHASE 4: MIDNIGHT CELEBRATION (12:00:00 AM CST+)
@@ -2248,46 +2194,47 @@
         isMidnightMode = true;
         isFinaleAccelerate = false;
         switchStage('midnight');
-        if (!midnightTriggered) {
+        if (!midnightTriggered && sound.ready) {
           midnightTriggered = true;
           sound.playMidnightFanfare();
           spawnFirework(bgW * 0.28, bgH * 0.28);
           spawnFirework(bgW * 0.72, bgH * 0.26);
           spawnFirework(bgW * 0.5, bgH * 0.2);
-          if (customAssets.midnightAudio) {
-            const audioEl = document.getElementById('midnight-custom-audio');
-            audioEl.src = customAssets.midnightAudio;
-            audioEl.volume = sound.muted ? 0 : sound.volume;
-            audioEl.currentTime = 0;
-            audioEl.play().catch(() => {});
+          sound.playMidnightTrack(Math.max(0, -remSec));
+          if (!reducedMotion.matches) {
+            for (let i = 0; i < 7; i++) spawnFirework(bgW * (0.1 + i * 0.13), bgH * (0.15 + (i % 3) * 0.1));
           }
         }
       } else {
         isMidnightMode = false;
+        if (midnightTriggered) sound.stopAll();
         midnightTriggered = false;
 
-        // PHASE 1: AMBIENT PARTY MODE (> 5 minutes remaining)
-        if (remSec > 300) {
+        // Longer rotations throughout the evening, then one pass from T-300 to T-60.
+        if (remSec > 60) {
           isFinaleAccelerate = false;
-          elClockSub.textContent = 'Lone Star Midnight • Counting Down to 2027';
-          switchStage('clock');
-          lastSlotIndex = -1;
-        }
-        // PHASE 2: 5-MINUTE SHOW (11:55:00 to 11:59:00)
-        else if (remSec > 60) {
-          isFinaleAccelerate = false;
-          const elapsedShow = 300 - remSec;
-          const cycleIndex = Math.min(9, Math.floor(elapsedShow / 24));
-          const secInCycle = elapsedShow % 24;
-
-          if (secInCycle < 12) {
-            elClockSub.textContent = 'The 5-Minute Countdown • Houston, Texas';
+          const early = remSec > 300;
+          const cycle = early ? PRE_SHOW.clock + PRE_SHOW.art : 240 / SHOW_SLOTS.length;
+          const period = cycle * SHOW_SLOTS.length;
+          const elapsed = early ? ((3600 - remSec) % period + period) % period : 300 - remSec;
+          const index = Math.floor(elapsed / cycle);
+          const phase = elapsed % cycle;
+          const clockTime = early ? PRE_SHOW.clock : FINAL_CLOCK;
+          insertTime = phase - clockTime;
+          window.printTime = insertTime;
+          window.printDuration = cycle - clockTime;
+          if (phase < clockTime) {
+            elClockSub.textContent = early ? 'Here’s to 2027, Houston.' : 'Almost our time, Houston.';
             switchStage('clock');
-          } else if (lastSlotIndex !== cycleIndex || currentStage === 'clock') {
-            lastSlotIndex = cycleIndex;
-            const slot = SHOW_SLOTS[cycleIndex];
+            lastSlotIndex = -1;
+          } else if (lastSlotIndex !== index || currentStage === 'clock') {
+            lastSlotIndex = index;
+            const slot = SHOW_SLOTS[index];
             if (slot.type === 'landmark') showLandmarkSlot(slot);
             else showEditorialSlot(slot);
+          }
+          if (secChanged && Math.floor(phase) === clockTime + 1 && sound.ready) {
+            sound.playFireworkBurst(early ? .09 : .17);
           }
         }
         // PHASE 3: THE FINAL MINUTE (11:59:00 to 12:00:00)
@@ -2295,36 +2242,43 @@
           lastSlotIndex = -1;
           if (remSec > 48) {
             isFinaleAccelerate = false;
-            elClockSub.textContent = 'The Final Minute • Houston, Texas';
+            elClockSub.textContent = 'One minute. Glasses up.';
             switchStage('clock');
             if (secChanged) sound.playTick(false);
           } else if (remSec > 38) {
-            showMotionSequence(0, 'Texas to the Stars', 'From the Gulf Coast to the lunar horizon — Houston reaches for 2027.');
+            showMotionSequence(0, 'Texas to the Stars', 'One giant leap into a new year.', 48 - remSec);
           } else if (remSec > 28) {
-            elClockSub.textContent = 'Almost Midnight • Raise Your Glasses';
+            elClockSub.textContent = 'Get your people close.';
             switchStage('clock');
             if (secChanged) sound.playTick(true);
           } else if (remSec > 18) {
-            showMotionSequence(1, 'Across the Lone Star State', 'From El Paso to Dallas, Austin, San Antonio, and home to Houston.');
+            showMotionSequence(1, 'Across the Lone Star State', 'And right back home to Houston.', 28 - remSec);
           } else if (remSec > 10) {
-            elClockSub.textContent = 'HOUSTON, GET READY!';
+            elClockSub.textContent = 'Houston, let’s hear you!' ;
             switchStage('clock');
             if (secChanged) sound.playTick(true);
           } else {
             isFinaleAccelerate = true;
             switchStage('finale');
-            if (secChanged && wholeSec >= 1 && wholeSec <= 10) {
+            elFinaleDigit.textContent = wholeSec;
+            stages.finale.style.setProperty('--intensity', String((10 - remSec) / 10));
+            document.getElementById('finale-cheer').textContent = wholeSec <= 3 ? 'Make some noise, Houston!' : 'Houston, count it down!';
+            sound.startRiser(remSec);
+            if (secChanged && !simPaused && !isScrubbing && wholeSec >= 1 && wholeSec <= 10) {
               elFinaleDigit.textContent = wholeSec;
               elFinaleDigit.classList.remove('digit-pop');
               void elFinaleDigit.offsetWidth;
               elFinaleDigit.classList.add('digit-pop');
               triggerShockwave();
+              if (wholeSec <= 5) triggerShockwave(true);
               sound.playFinaleTone(wholeSec);
             }
           }
         }
       }
 
+      if (currentStage === 'motion') insertTime = (activeMotionIdx === 0 ? 48 : 28) - remSec;
+      window.drawInsert?.(currentStage, activeMotionIdx, insertTime, reducedMotion.matches);
       requestAnimationFrame(updateShowLoop);
     }
 
@@ -2364,15 +2318,28 @@
       }
     }
 
-    function dismissWelcome(goFullscreen) {
+    function enableSound() {
+      sound.started = true;
       sound.init();
+      if (currentStage === 'midnight' && midnightTriggered && !simPaused) {
+        sound.playMidnightTrack(Math.max(0, (simMode ? -simRemainingSec : (Date.now() - TARGET_MIDNIGHT_MS) / 1000)));
+      } else {
+        sound.primeMedia();
+      }
+    }
+
+    function dismissWelcome(goFullscreen) {
+      enableSound();
       requestWakeLock();
       if (goFullscreen) toggleFullscreen();
       const overlay = document.getElementById('welcome-overlay');
       overlay.style.opacity = '0';
-      setTimeout(() => overlay.remove(), 600);
+      setTimeout(() => overlay?.remove(), 600);
     }
 
+    document.getElementById('btn-enable-audio').addEventListener('click', enableSound);
+    document.getElementById('audio-retry').addEventListener('click', enableSound);
+    window.addEventListener('art-celebrate', () => { sound.init(); sound.playSpotlightChime(); });
     document.getElementById('btn-start-party').addEventListener('click', () => dismissWelcome(true));
     document.getElementById('btn-preview-window').addEventListener('click', () => dismissWelcome(false));
 
@@ -2386,26 +2353,56 @@
     document.getElementById('host-toggle-pill').addEventListener('click', () => toggleHostBar());
     document.getElementById('btn-close-host').addEventListener('click', () => toggleHostBar(false));
     window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { toggleHostBar(false); assetModal.classList.add('hidden'); }
+      if (e.target.closest?.('input, textarea, select') || e.target.isContentEditable) return;
       if (e.key.toLowerCase() === 'h' && !e.metaKey && !e.ctrlKey && !e.altKey) {
         toggleHostBar();
       }
     });
 
     // Simulation & Transport Controls
-    function setSimTime(secRemaining) {
+    function resetTransport() {
+      sound.stopAll();
+      elMotionVideo.pause();
+      elMotionVideo.currentTime = 0;
+      activeMotionIdx = null;
+      particles.length = 0;
+      elShockwaves.replaceChildren();
+      elFinaleDigit.classList.remove('digit-pop');
+      midnightTriggered = false;
+      isMidnightMode = false;
+      lastSlotIndex = -1;
+      lastWholeSecond = -999;
+      lastTickPerf = performance.now();
+    }
+
+    function syncPauseState() {
+      if (simPaused) {
+        document.getElementById('editorial-card-container').classList.remove('card-rise');
+        elFinaleDigit.classList.remove('digit-pop');
+      }
+      document.body.classList.toggle('sim-paused', simMode && simPaused);
+      document.getElementById('btn-play-pause').textContent = simMode && simPaused ? 'Play' : 'Pause';
+      window.dispatchEvent(new CustomEvent('show-pause', { detail: simMode && simPaused }));
+    }
+
+    function setSimTime(secRemaining, paused = false) {
+      resetTransport();
       sound.init();
       simMode = true;
-      simPaused = false;
+      simPaused = paused;
       simRemainingSec = secRemaining;
-      lastSlotIndex = -1;
-      document.getElementById('btn-play-pause').textContent = 'Pause';
+      syncPauseState();
       elModePill.innerHTML = '<span class="pulse-dot"></span>SIM';
       elModePill.className = 'mode-badge mode-sim';
     }
 
     document.getElementById('btn-live-mode').addEventListener('click', () => {
+      resetTransport();
       simMode = false;
-      lastSlotIndex = -1;
+      simPaused = false;
+      syncPauseState();
+      sound.init();
       elModePill.innerHTML = '<span class="pulse-dot"></span>LIVE';
       elModePill.className = 'mode-badge mode-live';
     });
@@ -2417,39 +2414,59 @@
     document.getElementById('btn-play-pause').addEventListener('click', () => {
       if (!simMode) setSimTime(300);
       simPaused = !simPaused;
-      document.getElementById('btn-play-pause').textContent = simPaused ? 'Play' : 'Pause';
+      if (simPaused) {
+        ++sound.epoch;
+        sound.media.pause();
+        sound.stopSynth();
+        elMotionVideo.pause();
+      } else {
+        sound.init();
+        if (currentStage === 'midnight' && midnightTriggered) sound.playMidnightTrack(-simRemainingSec);
+        if (!reducedMotion.matches && currentStage === 'motion' && !elMotionVideo.classList.contains('hidden')) {
+          elMotionVideo.play().catch(() => {});
+        }
+      }
+      syncPauseState();
     });
 
     document.getElementById('btn-step-back').addEventListener('click', () => {
-      if (!simMode) setSimTime(300);
-      simRemainingSec += 10;
-      lastSlotIndex = -1;
+      setSimTime((simMode ? simRemainingSec : 300) + 10, simMode && simPaused);
     });
-
     document.getElementById('btn-step-fwd').addEventListener('click', () => {
-      if (!simMode) setSimTime(300);
-      simRemainingSec -= 10;
-      lastSlotIndex = -1;
+      setSimTime((simMode ? simRemainingSec : 300) - 10, simMode && simPaused);
     });
 
-    elScrubber.addEventListener('input', (e) => setSimTime(300 - Number(e.target.value)));
+    elScrubber.addEventListener('pointerdown', () => { isScrubbing = true; resetTransport(); });
+    window.addEventListener('pointerup', () => {
+      if (!isScrubbing) return;
+      isScrubbing = false;
+      lastWholeSecond = -999;
+    });
+    elScrubber.addEventListener('input', e => setSimTime(300 - Number(e.target.value), simMode && simPaused));
     document.getElementById('btn-fullscreen').addEventListener('click', toggleFullscreen);
 
-    // Volume & Mute Controls
-    document.getElementById('volume-slider').addEventListener('input', (e) => {
+    document.getElementById('volume-slider').addEventListener('input', e => {
+      const volume = Number(e.target.value);
       sound.init();
-      const v = Number(e.target.value);
-      sound.setVolume(v);
-      const audioEl = document.getElementById('midnight-custom-audio');
-      audioEl.volume = sound.muted ? 0 : v;
+      sound.setVolume(volume);
     });
-
-    document.getElementById('btn-mute').addEventListener('click', (e) => {
+    document.getElementById('btn-mute').addEventListener('click', () => {
       sound.init();
       sound.setMuted(!sound.muted);
-      e.target.textContent = sound.muted ? '🔇' : '🔊';
-      const audioEl = document.getElementById('midnight-custom-audio');
-      audioEl.volume = sound.muted ? 0 : sound.volume;
+    });
+    document.getElementById('btn-music').addEventListener('click', () => {
+      sound.musicOn = !sound.musicOn;
+      sound.stopSources(sound.musicSources);
+      sound.nextChord = 0;
+      if (!sound.musicOn) sound.media.pause();
+      else if (currentStage === 'midnight' && midnightTriggered && !simPaused) {
+        sound.playMidnightTrack(Math.max(0, simMode ? -simRemainingSec : (Date.now() - TARGET_MIDNIGHT_MS) / 1000));
+      }
+      sound.syncVolume();
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && sound.started) requestWakeLock();
     });
 
     // Build Drop-In Asset Tester Slots
@@ -2499,7 +2516,11 @@
           customAssets.videos[idx] = url;
           updateAssetStatus(`status-video-${idx}`, `Loaded: ${file.name}`, true);
         } else if (type === 'audio') {
+          sound.stopAll();
+          midnightTriggered = false;
           customAssets.midnightAudio = url;
+          sound.media.src = url;
+          sound.primed = false;
           updateAssetStatus('status-midnight-audio', `Loaded: ${file.name}`, true);
         }
       });
@@ -2508,5 +2529,6 @@
     // Kick off automatic local assets/ folder probe on load
     autoLoadLocalAssets();
   </script>
+  <script src="art-motion.js" defer></script>
 </body>
 </html>

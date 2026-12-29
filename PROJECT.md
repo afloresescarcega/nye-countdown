@@ -1,0 +1,28 @@
+# Lone Star Midnight
+
+A local, interactive TV countdown for a Texas New Year’s Eve party. Celebrate **Houston’s midnight on January 1, 2027**: `2027-01-01T00:00:00-06:00` / `06:00 UTC`. New York’s midnight is an hour early. Live display uses `America/Chicago`; the computer clock must be correct.
+
+Open `lone-star-midnight-2027.html` directly in Chrome with `assets/` and `art-motion.js` beside it. No server, account, remote font, CDN, or network connection is needed. Start the party to enable sound/fullscreen; window mode also unlocks audio. Press **H** for host controls, simulation, volume/mute, music, and local asset selection. **Replay finale** starts 13 seconds before midnight; **Live Houston Time** restores the real clock. Escape closes host/asset panels.
+
+Mishaal deliberately chose the existing celebratory Texas illustrations as New Year’s art with less “AI slop.” Preserve those exact files, colors, details, and full 16:9 framing. Do not switch to real-world photography without a new request. The show runs hands-free. Before 11:55 PM, `PRE_SHOW` alternates a 15-second clock with a 30-second illustration or toast. The next four minutes use ten 6-second clocks and 18-second features. The final minute keeps the two films, then the ten-second countdown and midnight release.
+
+`art-motion.js` uses the original prints as fixed backgrounds and as sources for masked moving parts. The rocket, grass, water, barges, celestial bodies and firework wheels move independently. Drawn lighting, foam and exhaust fill in details that the flat prints cannot supply. The two original films retain their framing and gain timed flight trails and Houston fireworks. Reduced motion holds the artwork and film frames still. Keep copy short enough to read from the couch: one headline and one sentence, with no “Texas travel poster” eyebrows or rendering labels. Keep all four milestone subjects. The final ten seconds should build into a bombastic Houston celebration; reduced motion keeps static artwork and clear numerals.
+
+Audio uses original local Web Audio syncopated chords, percussion, and firework effects. At midnight, `assets/houston-jubilee.m4a` plays the GarageBand arrangement of the supplied recording, with added brass, glockenspiel and percussion throughout its 58.88 seconds. The original `assets/midnight.ogg` remains unchanged as a fallback. The editable project and 24-bit WAV are kept locally in ignored `music-work/`; only the compact playback mix is published. Music can be disabled independently of effects; master volume/mute affects both. Start/retry sound needs a browser gesture. Every seek/reset/return to Live stops and rewinds midnight music and cancels synthetic voices; host pause also freezes media and art animation. Replaying midnight must never overlap an earlier performance.
+
+## Milestone source review — December 29, 2026
+
+- **Artemis II:** the lunar flyby, four crew members, and distance record are supported by [NASA’s mission return release](https://www.nasa.gov/news-release/nasa-welcomes-record-setting-artemis-ii-moonfarers-back-to-earth/). Keep a short milestone, not the original paragraph.
+- **World Cup:** seven Houston matches are supported by [FIFA’s Houston overview](https://collect.fifa.com/blog/fifa-world-cup-26-in-houston/); nine Dallas matches by the [Dallas Sports Commission schedule](https://www.dallassports.org/press/press-releases/dallas-final-match-schedule-for-the-fifa-world-cup-2026/). The card retains these counts and drops the fixture details.
+- **Midterms:** the November 3 election and approximate 9.8 million turnout are supported by [TASB’s recap](https://www.tasb.org/advocacy/tasb-gr-updates/2026-midterm-election-recap). The original “record Harris County” participation claim was **not independently verified** and is omitted. “Divided leadership” is too vague for this card and is omitted; the election subject and artwork remain.
+- **Starbase:** Flight 16’s recovery of both stages is supported by [SpaceX’s flight account](https://www.spacex.com/launches/starship-flight-16/Starship) and [AP’s double-catch report](https://apnews.com/article/40de4c4b968b6d17f1c874b0c1ea680d). Retain that achievement without extra technical claims.
+
+These source links document editorial checks; the countdown never loads them.
+
+## Model input and local verification
+
+Astra **6.3** implemented `art-motion.js`. Opus **5.5** and Gemini **4 Neon** independently suggested full-art framing, captions off the pictures, centralized audio teardown, pause-aware media, and a stronger finale crescendo. Those suggestions informed this refinement.
+
+`tests/countdown.cjs` uses **already installed** Playwright and system Chrome, directly over `file://` with networking disabled. Set `PLAYWRIGHT_MODULE` to an existing module path if it is not on Node’s module search path; run `node tests/countdown.cjs`. It writes screenshots, a synthesized finale audio recording, and results to a temporary folder (`NYE_TEST_OUTPUT` can choose one). It never installs dependencies or a browser.
+
+Commit, push, and GitHub Pages publication are authorized after testing. `index.html` directs the site root to the countdown; `.nojekyll` serves the project as static files. Keep the supplied media unchanged. Sonar’s secrets check passed, but code analysis was **skipped because the Vortex backend is unavailable**; no SonarScanner workflow/configuration exists in this project. This is not a clean Sonar analysis result.
