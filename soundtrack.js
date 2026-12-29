@@ -11,16 +11,17 @@
     ['7147cc7a501b5c8eca6ea19bd75487ddb9517c6903b0363c045fa09115c0dec9', 300] // bundled Opus
   ]);
 
+  function unpack(data) {
+    if (Uint8Array.fromBase64) return Uint8Array.fromBase64(data).buffer;
+    const raw = atob(data);
+    const bytes = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+    return bytes.buffer;
+  }
+
   const fallback = {
     name: 'Triumphant Climax · Midnight Toast rehearsal',
-    arrayBuffer() {
-      const data = window.triumphantClimax;
-      if (Uint8Array.fromBase64) return Uint8Array.fromBase64(data).buffer;
-      const raw = atob(data);
-      const bytes = new Uint8Array(raw.length);
-      for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
-      return bytes.buffer;
-    }
+    arrayBuffer: () => unpack(window.triumphantClimax)
   };
 
   async function identifyHit(bytes) {
@@ -53,6 +54,8 @@
       this.buffer = null;
       this.hit = null;
       this.voice = null;
+      this.clinkBuffer = null;
+      this.clink = null;
     }
 
     init() {
@@ -62,6 +65,11 @@
           this.master = this.ctx.createGain();
           this.master.gain.value = this.muted ? 0 : this.volume;
           this.master.connect(this.ctx.destination);
+          if (window.glassClink) {
+            this.ctx.decodeAudioData(unpack(window.glassClink))
+              .then(buffer => { this.clinkBuffer = buffer; })
+              .catch(error => console.warn('Cannot decode glass clink', error));
+          }
           this.ctx.onstatechange = () => {
             if (this.ctx.state !== 'running') this.stop();
             this.onChange();
@@ -131,7 +139,28 @@
       this.onChange();
     }
 
+    // Schedule the impact on the same output clock as the music. Seeking past
+    // contact never plays a late tap, and a paused or scrubbed cue is cancelled.
+    cueClink(remaining, midnight) {
+      const until = remaining - showSchedule.toast.contact;
+      if (!this.clinkBuffer || this.clink || until < 0 || until > 1 || this.muted || !this.volume) return;
+      const source = this.ctx.createBufferSource();
+      source.buffer = this.clinkBuffer;
+      source.connect(this.master);
+      source.onended = () => {
+        source.disconnect();
+        if (this.clink === source) this.clink = null;
+      };
+      this.clink = source;
+      source.start(midnight - showSchedule.toast.contact);
+    }
+
     stop() {
+      if (this.clink) {
+        this.clink.stop();
+        this.clink.disconnect();
+        this.clink = null;
+      }
       if (!this.voice) return;
       const { source } = this.voice;
       this.voice = null;
@@ -143,12 +172,10 @@
       if (!this.started || !this.musicOn || this.hit === null || this.ctx?.state !== 'running') return;
       const position = this.hit - remaining;
       const start = outputTime(this.ctx) - position;
-      if (this.voice) {
-        // Crossing midnight changes the artwork only. Re-cue solely on a clock jump.
-        if (Math.abs(this.voice.start - start) < .2) return;
-        this.stop();
-      }
-      if (position < -5 || position >= this.buffer.duration) return;
+      // Crossing midnight changes the artwork only. Re-cue solely on a clock jump.
+      if (this.voice && Math.abs(this.voice.start - start) >= .2) this.stop();
+      this.cueClink(remaining, (this.voice?.start ?? start) + this.hit);
+      if (this.voice || position < -5 || position >= this.buffer.duration) return;
 
       // Give the audio thread a little lead time. A late join skips exactly the
       // part that has already elapsed by the time the first sample will be heard.

@@ -187,26 +187,116 @@
     c.restore();
   };
 
-  function toast(c,t) {
-    c.globalAlpha = 1;
-    const clink = Math.max(0,Math.cos(t*1.8))**4;
-    for(const sign of [-1,1]) {
+  // The tall flutes narrow slightly at the rim. The projected shoulder of
+  // each ellipse, plus half the outline, sets the closest possible approach.
+  const bowlX = 12.5, bowlY = 46, outline = 1.25;
+  const lipY = -30, lipDepth = 1.35;
+  const lipAngle = Math.asin(-lipY / bowlY);
+  const lipX = bowlX * Math.cos(lipAngle);
+  const bowl = new Path2D();
+  bowl.ellipse(0, 0, bowlX, bowlY, 0, Math.PI + lipAngle, Math.PI, true);
+  bowl.ellipse(0, 0, bowlX, 34, 0, Math.PI, 0, true);
+  bowl.ellipse(0, 0, bowlX, bowlY, 0, 0, -lipAngle, true);
+  bowl.ellipse(0, lipY, lipX, lipDepth, 0, 0, Math.PI, true);
+  bowl.closePath();
+
+  function champagne(c, t, side, slosh) {
+    // The liquid stays level as the glass tilts, with a small ripple at impact.
+    c.rotate(slosh);
+    const amber = c.createLinearGradient(0, -11, 0, 34);
+    amber.addColorStop(0, '#ffd46b');
+    amber.addColorStop(.55, '#eaa535');
+    amber.addColorStop(1, '#be512d');
+    c.fillStyle = amber;
+    c.fillRect(-20, -10, 40, 46);
+    c.beginPath();
+    c.ellipse(-10 * Math.tan(slosh), -10, bowlX, 1.3, 0, 0, turn);
+    c.fillStyle = '#ffe696';
+    c.fill();
+    for (let i = 0; i < 29; i++) {
+      const p = (i * .618 + (side + 1) * .068 + t * (.22 + i % 4 * .08)) % 1;
+      const x = (3 + 5 * p) * Math.sin(i * i + side) + .6 * Math.sin(t * 4 + i);
+      c.globalAlpha = .85 * Math.sin(p * Math.PI);
+      c.fillStyle = inks[0];
+      c.beginPath();
+      c.arc(x, 30 - p * 40, .24 + i % 4 * .115, 0, turn);
+      c.fill();
+    }
+  }
+
+  function drawFlute(c, angle, side, t, ripple) {
+    c.save();
+    c.rotate(angle);
+    // A flared stem and a shallow elliptical foot.
+    c.beginPath();
+    c.ellipse(0, 66, 14, 2.2, 0, 0, turn);
+    c.fillStyle = 'rgba(147,215,206,.25)';
+    c.fill();
+    c.lineWidth = 1;
+    c.strokeStyle = inks[0];
+    c.stroke();
+    c.fillStyle = inks[0];
+    c.fill(new Path2D('M-3 33 Q-1 35 -1 39 L-1 60 Q-1 65 -8 66 L8 66 Q1 65 1 60 L1 39 Q1 35 3 33Z'));
+
+    c.save();
+    c.clip(bowl);
+    const glass = c.createLinearGradient(-bowlX, 0, bowlX, 0);
+    glass.addColorStop(0, 'rgba(147,215,206,.47)');
+    glass.addColorStop(.32, 'rgba(109,186,186,.13)');
+    glass.addColorStop(.76, 'rgba(109,186,186,.05)');
+    glass.addColorStop(1, 'rgba(164,221,207,.38)');
+    c.fillStyle = glass;
+    c.fillRect(-13, -32, 26, 67);
+    champagne(c, t, side, -angle + side * ripple);
+    c.restore();
+
+    c.lineWidth = outline;
+    c.lineJoin = 'round';
+    c.stroke(bowl);
+    c.beginPath();
+    c.ellipse(0, lipY, lipX, lipDepth, 0, 0, turn);
+    c.lineWidth = .85;
+    c.stroke();
+    c.lineCap = 'round';
+    stroke(c, 'M-8 -24 Q-10 -15 -10 -7 M-10 2 Q-10 16 -6 23', inks[0], 1.3, .85);
+    stroke(c, 'M9 -17 Q11 -3 9 12', inks[0], .65, .7);
+    stroke(c, 'M-4 28 Q0 34 4 28', inks[0], .65, .74);
+    c.globalAlpha = .8 + .2 * Math.sin(3 * t + side);
+    star(c, -8, -24, 2.1, inks[0]);
+    c.restore();
+  }
+
+  function toast(c, t, still) {
+    const cue = showSchedule.toast;
+    const sinceTap = still ? 0 : t - (cue.start - cue.contact);
+    const lift = still ? 1 : .5 - .5 * Math.cos(Math.PI * Math.min(1, t / 4.5));
+    const swing = Math.max(0, Math.min(1, 1 + sinceTap / 1.4)) ** 2;
+    // Stay tangent for two or three frames, then settle after a soft rebound.
+    const rebound = Math.max(0, sinceTap - .045);
+    const settle = 1 - Math.exp(-2.8 * rebound) * Math.cos(3 * rebound);
+    const gap = (25 - 6 * lift) * (1 - swing) + 15 * settle;
+    const tilt = .045 + .055 * lift + .1 * swing - .13 * settle;
+    const y = 106 - 7 * lift - 3 * swing + 5 * settle;
+    const reach = Math.hypot(bowlX * Math.cos(tilt), bowlY * Math.sin(tilt));
+    const ripple = .14 * Math.exp(-3 * rebound) * Math.sin(18 * rebound);
+    for (const side of [-1, 1]) {
       c.save();
-      c.globalAlpha = 1;
-      c.translate(200+sign*(36-7*clink),177-10*clink);
-      c.rotate(sign*(-.16-.18*clink));
-      c.fillStyle = '#eab346';
-      c.fill(new Path2D('M-15 -85 H15 Q14 -42 0 -42 Q-14 -42 -15 -85'));
-      stroke(c,'M-16 -104 H16 Q16 -40 0 -40 Q-16 -40 -16 -104 M0 -40 V0 M-15 0 H15',inks[0],2);
-      for(let i=0;i<12;i++) {
-        const p = (t*.48+i*.37)%1;
-        c.globalAlpha = Math.sin(p*Math.PI);
-        star(c,Math.sin(i*8+t)*9*p,-48-p*57,2.4,inks[0]);
-      }
+      const sway = side * Math.sin(1.7 * t) * gap * .085;
+      c.translate(200 + side * (reach + outline / 2 + gap), y + sway);
+      drawFlute(c, -side * tilt, side, t, ripple);
       c.restore();
     }
-    if (clink>.2) star(c,200,66,15*clink,inks[0]);
-    for(let i=0;i<2;i++) bloom(c,i?313:87,i?127:83,(t*.38+i*.5)%1);
+    if (sinceTap >= 0 && sinceTap < .55) {
+      const contactY = y + (bowlX ** 2 - bowlY ** 2) * Math.sin(tilt) * Math.cos(tilt) / reach;
+      c.save();
+      c.globalAlpha = 1 - sinceTap / .55;
+      star(c, 200, contactY, 8 + 13 * sinceTap, inks[1]);
+      star(c, 200, contactY, 5 + 8 * sinceTap, inks[0]);
+      c.restore();
+    }
+    c.save();
+    for (let i = 0; i < 2; i++) bloom(c, i ? 313 : 87, i ? 121 : 99, (t * .38 + i * .5) % 1);
+    c.restore();
   }
 
   const toastCanvas = document.getElementById('toast-art');
@@ -234,7 +324,7 @@
       const c = toastCanvas.getContext('2d');
       c.setTransform(toastCanvas.width/400,0,0,toastCanvas.height/225,0,0);
       c.clearRect(0,0,400,225);
-      return toast(c,still ? 0 : time);
+      return toast(c, still ? 0 : time, still);
     }
     if (active && !still && active.stage.id === 'stage-' + stage) paint(active, time);
   };

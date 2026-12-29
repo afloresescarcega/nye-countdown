@@ -35,6 +35,7 @@
            assets/starbase.jpg
            assets/video1.mp4        (11:59:12 — Texas to the Stars)
            assets/video2.mp4        (11:59:32 — Across the Lone Star State)
+           assets/glass-clink.js    (11:59:48 — wine glasses touch)
            assets/triumphant-climax.js (pitch-preserved rehearsal music)
       3. Double-click the HTML file in ChromeOS Files to open in Chrome.
       4. Press H to choose a local soundtrack and check its final hit time.
@@ -1034,7 +1035,8 @@
         <button data-jump="308" class="ctrl-btn jump-btn">11:54:52</button>
         <button data-jump="290" class="ctrl-btn jump-btn">11:55:10 (Landmarks)</button>
         <button data-jump="266" class="ctrl-btn jump-btn">11:55:34 (Artemis II)</button>
-        <button data-jump="170" class="ctrl-btn jump-btn">11:57:10 (Midterms)</button>
+        <button data-jump="180" class="ctrl-btn jump-btn">11:57:00 (Concerts)</button>
+        <button data-jump="156" class="ctrl-btn jump-btn">11:57:24 (Midterms)</button>
         <button data-jump="65" class="ctrl-btn jump-btn">11:58:55 (Final Min)</button>
         <button data-jump="19" class="ctrl-btn jump-btn">Toast</button>
         <button data-jump="13" class="ctrl-btn jump-btn">Replay finale</button>
@@ -1130,6 +1132,7 @@
   <script src="show-schedule.js"></script>
   <script src="lead-up.js"></script>
   <script src="assets/triumphant-climax.js"></script>
+  <script src="assets/glass-clink.js"></script>
   <script src="soundtrack.js"></script>
   <script>
     /* =========================================================================
@@ -1159,9 +1162,6 @@
       ]
     };
 
-    // Durations in seconds. Copy and order for every phase live in show-schedule.js.
-    const PRE_SHOW = { clock: 15, art: 30 };
-    const FINAL_CLOCK = 6;
     const SHOW_SLOTS = showSchedule.final;
 
     // Active loaded media assets (populated by local folder auto-probe or manual drop-in)
@@ -1875,25 +1875,17 @@
         // Longer rotations throughout the evening, then one pass from T-300 to T-60.
         if (remSec > 60) {
           isFinaleAccelerate = false;
-          const early = remSec > 300;
-          const { slots, anchor } = early ? showSchedule.leadUp(remSec) : { slots: SHOW_SLOTS, anchor: 300 };
-          const cycle = early ? PRE_SHOW.clock + PRE_SHOW.art : 240 / slots.length;
-          const period = cycle * slots.length;
-          const elapsed = ((anchor - remSec) % period + period) % period;
-          const index = Math.floor(elapsed / cycle);
-          const phase = elapsed % cycle;
-          const clockTime = early ? PRE_SHOW.clock : FINAL_CLOCK;
-          insertTime = phase - clockTime;
+          const { slot, index, phase, clock, duration } = showSchedule.featureAt(remSec);
+          insertTime = phase - clock;
           window.printTime = insertTime;
-          window.printDuration = cycle - clockTime;
-          if (phase < clockTime) {
-            clockProgress = phase / clockTime;
+          window.printDuration = duration;
+          if (phase < clock) {
+            clockProgress = phase / clock;
             elClockSub.textContent = showSchedule.subtitle(remSec);
             switchStage('clock');
             lastSlotIndex = -1;
           } else if (lastSlotIndex !== index || currentStage === 'clock') {
             lastSlotIndex = index;
-            const slot = slots[index];
             if (slot.type === 'landmark') showLandmarkSlot(slot);
             else if (slot.type === 'leadup') showLeadUpSlot(slot, currentHoustonMs);
             else showEditorialSlot(slot);
@@ -1914,10 +1906,10 @@
             clockProgress = (38 - remSec) / 10;
             elClockSub.textContent = 'Get your people close.';
             switchStage('clock');
-          } else if (remSec > 18) {
+          } else if (remSec > showSchedule.toast.start) {
             showMotionSequence(1, 'Across the Lone Star State', 'And right back home to Houston.', 28 - remSec);
-          } else if (remSec > 10) {
-            insertTime = 18 - remSec;
+          } else if (remSec > showSchedule.toast.end) {
+            insertTime = showSchedule.toast.start - remSec;
             if (currentStage !== 'editorial' || document.getElementById('toast-art').hidden) showEditorialSlot(showSchedule.toast);
           } else {
             isFinaleAccelerate = true;
@@ -2211,7 +2203,7 @@
 
     const editorialUploadList = document.getElementById('editorial-upload-list');
     editorialUploadList.innerHTML = SHOW_SLOTS
-      .filter(s => s.type === 'editorial' && s.editorialId)
+      .filter(s => s.type === 'editorial' && !s.shows)
       .map(s => `
         <label class="asset-slot">
           <span class="asset-slot-name">${s.headline}</span>
