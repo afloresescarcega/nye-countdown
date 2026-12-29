@@ -527,10 +527,18 @@
 
     .midnight-city {
       margin-top: 18px;
-      font-size: clamp(1.1rem, 2.4vw, 1.8rem);
+      font-size: clamp(1.1rem, 2.4vw, max(1.8rem, 2.4vh));
       letter-spacing: 0.32em;
       text-transform: uppercase;
       color: var(--cream);
+    }
+
+    .midnight-credit {
+      display: block;
+      margin-top: 0.25em;
+      font-size: max(1rem, 0.9em);
+      font-weight: 500;
+      white-space: nowrap;
     }
 
     /* =========================================================================
@@ -855,6 +863,10 @@
       .story-date { margin-top: 14px; }
       .welcome-card { padding: 28px; }
     }
+    @media (max-height: 640px) {
+      #stage-midnight { padding-bottom: 15vh; }
+      .midnight-title { font-size: clamp(2rem, 7vw, 10vh); }
+    }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation: none !important; transition: none !important; }
       .shockwave-ring { display: none; }
@@ -972,7 +984,10 @@
   <section id="stage-midnight" class="stage-layer" style="pointer-events:none;">
     <div class="midnight-inner">
       <h1 class="midnight-title font-display">Happy New Year,<br />Houston.<br /><span class="midnight-year">2027</span></h1>
-      <p class="midnight-city">Here’s to all of us.</p>
+      <p class="midnight-city">
+        Here’s to all of us.
+        <span class="midnight-credit">Made by Alex and Mishaal</span>
+      </p>
     </div>
   </section>
 
