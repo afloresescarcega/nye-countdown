@@ -42,6 +42,8 @@
 
   class Soundtrack {
     static fallback = fallback;
+    clinkBuffer = null;
+    clink = null;
 
     constructor(onChange) {
       this.onChange = onChange;
@@ -54,8 +56,6 @@
       this.buffer = null;
       this.hit = null;
       this.voice = null;
-      this.clinkBuffer = null;
-      this.clink = null;
     }
 
     init() {

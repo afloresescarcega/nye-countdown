@@ -16,7 +16,8 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
     await page.waitForFunction(() => sound.buffer && sound.ctx.state === 'running');
     await page.evaluate(() => {
       const start = AudioBufferSourceNode.prototype.start;
-      window.rehearsal = { starts: [], samples: [], digits: [], stages: [] };
+      const rehearsal = { starts: [], samples: [], digits: [], stages: [] };
+      globalThis.rehearsal = rehearsal;
       AudioBufferSourceNode.prototype.start = function (when, offset) {
         const music = this.buffer === sound.buffer;
         rehearsal.starts.push({ when, offset, duration: this.buffer.duration, music, clink: this.buffer === sound.clinkBuffer });
