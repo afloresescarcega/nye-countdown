@@ -4,7 +4,9 @@ A local, interactive TV countdown for a Texas New Year’s Eve party. Celebrate 
 
 Open `lone-star-midnight-2027.html` directly in Chrome with `assets/`, `scenes/`, `art-motion.js`, `show-schedule.js`, `soundtrack.js`, `lead-up.js` and `show-layout.css` beside it. No server or network connection is needed. Both welcome buttons enable audio. For a quick rehearsal, click **Stay in this window**, press **H**, then choose **Last 10 seconds**. This hides the controls and plays through the entire ending. **Replay finale** gives three extra seconds of lead-in. Press **H** and choose **Live Houston Time** to return to the real clock. Escape closes the controls.
 
-Mishaal deliberately chose the existing celebratory Texas illustrations as New Year’s art with less “AI slop.” Preserve those exact files, colors, details, and full 16:9 framing. Do not switch to real-world photography without a new request. The show runs hands-free. Before 11:55 PM, `PRE_SHOW` alternates a 15-second clock with a 30-second feature. The next four minutes use ten 6-second clocks and 18-second features. The final minute keeps the two films, then the toast, the ten-second countdown and the midnight release.
+Mishaal deliberately chose the existing celebratory Texas illustrations as New Year’s art with less “AI slop.” Preserve those exact files, colors, details, and full 16:9 framing. Do not switch to real-world photography without a new request. The show runs hands-free. Before 11:55 PM, a 15-second clock alternates with a 30-second feature.
+
+From 11:55 to 11:59 PM, each of the eleven features opens with six seconds of clock. The five landmarks get 14 seconds each, the four illustrated milestones get 18 each, the two concerts share 20 and the closing prompt gets 12. The final minute keeps the two films, then the toast, the ten-second countdown and the midnight release.
 
 `show-schedule.js` holds all copy, order and phase boundaries: days ahead (before 6 PM on December 31), evening (6–11 PM), last hour, final five minutes. The toast (“Here’s to 2027, Houston. Glasses up.”) belongs only at T−18 to T−10. Nothing earlier should ask people to raise a glass. `lead-up.js` draws the two non-artwork cards: midnights around the world and prompts for the room. `show-layout.css` holds their layout plus the toast and final-ten layout.
 
@@ -47,6 +49,8 @@ The start offset from 11:55 equals `300 − hitSeconds`. A positive offset start
 
 `assets/triumphant-climax.js` packages a stereo 48 kHz Opus copy as base64 so the folder works in Chrome over `file://`. Keep it with `soundtrack.js`, which holds the measured file digests and cue times. For a replacement export, verify the final decoded audio again before assigning a preset. Full-resolution masters and work files stay local.
 
+At 11:59:48 PM the champagne flutes touch once, then rebound. The animation and clink share the contact time in `show-schedule.js`. The 0.86-second tap in `assets/glass-clink.js` was generated with Sound, trimmed to the impact and mixed through the master volume control. Mute and Music off silence it. **Replay finale** starts one second before contact. **Last 10 seconds** skips the toast.
+
 ## Milestone source review — December 29, 2026
 
 - **Artemis II:** the lunar flyby, four crew members, and distance record are supported by [NASA’s mission return release](https://www.nasa.gov/news-release/nasa-welcomes-record-setting-artemis-ii-moonfarers-back-to-earth/). Keep a short milestone, not the original paragraph.
@@ -56,7 +60,7 @@ The start offset from 11:55 equals `300 − hitSeconds`. A positive offset start
 
 ### Two Texas stages.
 
-The two concerts share one card in each lead-up rotation. The last showing runs from 11:54:15 to 11:54:45 PM Houston time, with 15 seconds of clock on each side. The 11:55 sequence and music cue are unchanged.
+The two concerts share one card in each lead-up rotation. Its last lead-up appearance runs from 11:54:15 to 11:54:45 PM Houston time. During the five-minute countdown, it follows Dallas and precedes the midterms from 11:56:54 to 11:57:14 PM, with six seconds of clock on each side. Press **H** and choose **11:57:00 (Concerts)** to check it.
 
 - **Houston** — The [Houston Symphony program](https://houstonsymphony.org/performance/a-r-rahman-with-the-houston-symphony/) lists A. R. Rahman at Jones Hall on July 24 and 25, 2026. [Performer Yamini Kalluri](https://www.yaminikalluri.com/biography.html) confirms the Houston collaboration. The [tour archive](https://arrcollectors.com/events?tour=the-symphonic-experience) marks both dates complete. The left image, `assets/rahman-jones-hall.jpg`, is the [public still](https://i.ytimg.com/vi/e2sPVagh0eo/oardefault.jpg) from [Global Mindset’s July 25 post](https://www.youtube.com/shorts/e2sPVagh0eo). The upload date alone does not establish which night is pictured.
 - **Sugar Land** — [ATG Tickets](https://us.atgtickets.com/events/shreya-ghoshal/smart-financial-centre/) lists Shreya Ghoshal at Smart Financial Centre on September 18, 2026 at 8 pm. The right image, `assets/ghoshal-smart-financial-centre.jpg`, is the [public still](https://i.ytimg.com/vi/204HV8KdObY/oardefault.jpg) from [Shreya Tumi Shreyo’s September 18 post](https://www.youtube.com/shorts/204HV8KdObY), tagged with the venue. The card uses past tense at the host’s request. The listing establishes the schedule, and the social post has not been independently authenticated.
@@ -72,9 +76,10 @@ Astra **6.3** implemented `art-motion.js`. Opus **5.5** and Gemini **4 Neon** in
 The tests use **already installed** Playwright and system Chrome, directly over `file://` with networking disabled. Set `PLAYWRIGHT_MODULE` to an existing module path if it is not on Node’s module search path. The tests never install dependencies or a browser.
 
 - `node tests/scenes.cjs` checks opaque frame coverage, independent motion, depth separation, repeatable seeking, hull clearance, full-frame panorama, fallback media and skyline clearance through 4K.
-- `node tests/show-schedule.cjs` checks all show phases, lead-up cards and final-minute layout.
+- `node tests/show-schedule.cjs` checks the lead-up rotations, all eleven feature boundaries, host shortcuts and final-minute layout.
 - `node tests/countdown.cjs` exercises offline playback, host controls, audio and the midnight transition. It writes screenshots, a recording across midnight and results to a temporary folder. Set `NYE_TEST_OUTPUT` to choose one.
-- `node tests/soundtrack.cjs` checks the measured cue, audible continuation, custom tracks, late joins, seeking and absence of extra audio sources.
-- `node tests/rehearsal.cjs` runs the full show from 11:54:52 through the end of the music in about six minutes. Only its isolated page's clock changes. It checks one continuous source, the digits, timing drift and the audible ending.
+- `node tests/soundtrack.cjs` checks the measured music cue, audible continuation, custom tracks, late joins and seeking.
+- `node tests/toast.cjs` checks the flutes across 480 frames, the clink onset and level, pause, mute, late seeks and replay.
+- `node tests/rehearsal.cjs` runs the full show from 11:54:52 through the end of the music in about six minutes. Only its isolated page's clock changes. It checks all transitions, one continuous music source, one tap at T−12, the digits, timing drift and the audible ending.
 
 Commit, push, and GitHub Pages publication are authorized after testing. `index.html` directs the site root to the countdown; `.nojekyll` serves the project as static files. Keep the supplied media unchanged. Sonar’s secrets check passed, but code analysis was **skipped because the Vortex backend is unavailable**; no SonarScanner workflow/configuration exists in this project. This is not a clean Sonar analysis result.

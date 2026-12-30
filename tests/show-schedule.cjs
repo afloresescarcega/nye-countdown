@@ -53,6 +53,33 @@ async function verifyCreditLayout(page, credit) {
   }
 }
 
+async function verifyFinalRotation(page, jump, text) {
+  const cards = ['houston', 'artemis', 'spacecenter', 'worldcup', 'dallas', 'concerts',
+    'midterms', 'austin', 'starbase', 'sanantonio', 'ask'];
+  const durations = [14, 18, 14, 18, 14, 20, 18, 14, 18, 14, 12];
+  assert.deepEqual(await page.evaluate(() => showSchedule.final.map(s => s.landmarkId || s.editorialId || s.kind)), cards);
+  let remaining = 300;
+  for (const [i, duration] of durations.entries()) {
+    for (const delta of [0, 5.99]) {
+      await jump(remaining - delta);
+      assert.equal(await page.evaluate(() => currentStage), 'clock', 'break before ' + cards[i]);
+    }
+    remaining -= 6;
+    for (const delta of [0, duration - .01]) {
+      await jump(remaining - delta);
+      const [index, seconds, elapsed] = await page.evaluate(() => [lastSlotIndex, printDuration, printTime]);
+      assert.equal(index, i, cards[i]);
+      assert.equal(seconds, duration);
+      assert.ok(Math.abs(elapsed - delta) < .001);
+      if (cards[i] === 'concerts') assert.match(await text(), /Two Texas stages\.[\s\S]*Rahman[\s\S]*Ghoshal/);
+    }
+    remaining -= duration;
+  }
+  assert.equal(remaining, 60);
+  await jump(remaining);
+  assert.match(await text(), /One minute, Houston\./);
+}
+
 (async () => {
   const browser = await chromium.launch({ channel: 'chrome', headless: true });
   try {
@@ -75,7 +102,7 @@ async function verifyCreditLayout(page, credit) {
     await verifyLeadUpRotations(page, jump, text);
     console.log('PASS Every lead-up phase cycles all its slots and never toasts');
 
-    // The last appearance leaves a full clock shot before the 11:55 music cue.
+    // The last lead-up appearance leaves a clock break before the music cue.
     for (const seconds of [360, 345.1, 315, 300.1]) {
       await jump(seconds);
       assert.equal(await page.evaluate(() => currentStage), 'clock', `T-${seconds}`);
@@ -84,19 +111,27 @@ async function verifyCreditLayout(page, credit) {
       await jump(seconds);
       assert.match(await text(), /Two Texas stages\./);
     }
+    await verifyFinalRotation(page, jump, text);
+    console.log('PASS All eleven features and six-second clock breaks fill four minutes exactly');
+    await page.keyboard.press('h');
+    await page.getByRole('button', { name: /Concerts/ }).click();
+    await page.locator('.stage-layer.active #concert-photos').waitFor();
+    assert.match(await text(), /Two Texas stages\./);
+    assert.equal(await page.locator('[data-asset-id="concerts"]').count(), 0);
     const photos = page.locator('#concert-photos img:visible');
     assert.deepEqual(await photos.evaluateAll(images => images.map(img => [
       img.getAttribute('src'), img.complete && img.naturalWidth > 0, getComputedStyle(img).objectFit
     ])), [['assets/rahman-jones-hall.jpg', true, 'cover'], ['assets/ghoshal-smart-financial-centre.jpg', true, 'cover']]);
     assert.deepEqual(await page.locator('.story-date:visible').evaluateAll(dates =>
       dates.map(date => getComputedStyle(date).color)), ['rgb(234, 179, 70)', 'rgb(234, 179, 70)']);
-    await jump(261);
+    await page.getByRole('button', { name: /Midterms/ }).click();
+    await page.locator('.stage-layer.active #editorial-custom-img').waitFor();
+    assert.match(await text(), /9\.8 million voices/);
+    await page.keyboard.press('Escape');
     assert.equal(await photos.count(), 0);
     assert.equal(await page.locator('.story-date:visible').count(), 1);
     assert.equal(await page.isVisible('#editorial-custom-img'), true);
-    assert.deepEqual(await page.evaluate(() => showSchedule.final.map(s => s.landmarkId || s.editorialId || s.kind)),
-      ['houston', 'artemis', 'spacecenter', 'worldcup', 'dallas', 'midterms', 'austin', 'starbase', 'sanantonio', 'ask']);
-    console.log('PASS One concert card per rotation, two local stage crops and separate gold dates, unchanged final slots');
+    console.log('PASS Concerts and Midterms shortcuts show the correct cards and clear both concert photos and dates');
 
     const subtitles = await page.evaluate(() =>
       [216000, 90000, 80000, 20000, 3000, 200].map(showSchedule.subtitle));
@@ -121,7 +156,7 @@ async function verifyCreditLayout(page, credit) {
 
     await jump(18.5);
     assert.equal(await page.evaluate(() => currentStage), 'motion');
-    await jump(117); // arrive at the toast straight from an editorial print
+    await jump(107); // arrive at the toast straight from an editorial print
     for (const seconds of [17.9, 14, 10.1]) {
       await jump(seconds);
       assert.match(await text(), /Here’s to 2027, Houston\.\s+Glasses up\./);
@@ -129,7 +164,7 @@ async function verifyCreditLayout(page, credit) {
     }
     await jump(9.9);
     assert.equal(await page.isVisible('#toast-art'), false);
-    await jump(117);
+    await jump(107);
     assert.equal(await page.isVisible('#toast-art'), false);
     assert.equal(await page.locator('#editorial-custom-img').isVisible(), true);
     assert.equal(await page.locator('.toast-card').count(), 0);
@@ -151,7 +186,7 @@ async function verifyCreditLayout(page, credit) {
         assert.ok(digit.bottom < cheer.top);
         assert.ok(cheer.left > 0 && cheer.right < width && cheer.bottom <= height);
       }
-      for (const seconds of [3535, 3255, 65, 14]) {
+      for (const seconds of [3535, 3255, 180, 65, 14]) {
         await jump(seconds);
         assert.ok(await page.evaluate(() => [...document.querySelectorAll('.stage-layer.active :is(h2,p,li,#concert-photos img)')]
           .filter(el => el.offsetHeight).every(el => {
@@ -162,7 +197,7 @@ async function verifyCreditLayout(page, credit) {
     }
     console.log('PASS Final-ten text clears the dial and rings; lead-up cards fit at four sizes');
 
-    await jump(330);
+    await jump(180);
     for (const [width, height] of [[375,667], [667,375], [390,844], [844,390]]) {
       await page.setViewportSize({ width, height });
       assert.ok(await page.evaluate(() => {

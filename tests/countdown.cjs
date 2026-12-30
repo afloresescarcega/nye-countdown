@@ -47,14 +47,16 @@ function checked(name) { checks.push(name); console.log(`PASS ${name}`); }
     assert.equal(await page.evaluate(() => currentStage), 'clock');
     await jump(293);
     assert.equal(await page.evaluate(() => activeLandmarkId), 'houston');
-    await jump(277);
+    await jump(281);
     assert.equal(await page.evaluate(() => activeLandmarkId), 'houston');
+    await jump(279);
+    assert.equal(await page.evaluate(() => currentStage), 'clock');
     await jump(70);
     assert.equal(await page.isVisible('#toast-art'), false);
-    checked('Final five minutes open on the clock, then hold each print for 18s');
+    checked('Final five minutes open with a six-second clock, fourteen seconds of Houston and a clock break');
 
     // All nine original illustrations, checked at actual TV and laptop sizes.
-    const scenes = [285, 261, 237, 213, 189, 165, 141, 117, 93];
+    const scenes = [287, 265, 243, 221, 199, 151, 129, 107, 85];
     for (const [width, height] of [[1920,1080], [1366,768], [1280,800]]) {
       await page.setViewportSize({ width, height });
       for (const seconds of scenes) {
@@ -74,7 +76,7 @@ function checked(name) { checks.push(name); console.log(`PASS ${name}`); }
     }
     checked('All nine originals uncropped at 1920×1080, 1366×768, and 1280×800');
     await page.setViewportSize({ width: 1920, height: 1080 });
-    await jump(120);
+    await jump(113);
     await page.waitForTimeout(900);
     const rocket = page.locator('#editorial-media-pane canvas');
     // Chrome can round a few composited color channels differently by one level.
@@ -102,7 +104,7 @@ function checked(name) { checks.push(name); console.log(`PASS ${name}`); }
     const first = await rocket.screenshot();
     await page.waitForTimeout(450);
     assert.ok(await changedPixels(first, await rocket.screenshot()) > 1000);
-    await jump(117, true);
+    await jump(107, true);
     await page.waitForTimeout(900);
     assert.equal(await page.locator('#editorial-card-container').evaluate(el => getComputedStyle(el).opacity), '1');
     const held = await rocket.screenshot();

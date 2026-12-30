@@ -49,11 +49,17 @@
 /* Toast: the glasses fill the screen instead of a card */
 .editorial-card.toast-card { position: absolute; inset: 0; width: 100%; border: 0; background: none; box-shadow: none; }
 .toast-card .editorial-layout.editorial-layout { display: block; }
-.toast-card #toast-art { position: absolute; left: 50%; top: -22vh; height: 112vh; width: auto;
-  aspect-ratio: 16 / 9; transform: translateX(-50%); }
-.toast-card .editorial-content { position: absolute; inset: 69vh 0 auto; padding: 0 5vw; text-align: center; }
+.toast-card #toast-art { position: absolute; left: 50%; top: 34%; height: min(112vh, 135vw); width: auto;
+  aspect-ratio: 16 / 9; transform: translate(-50%, -50%); }
+.toast-card .editorial-content { position: absolute; inset: min(69vh, 34vh + 46vw) 0 auto; padding: 0 5vw; text-align: center; }
 .toast-card .editorial-headline { margin: 0; font-size: clamp(2.2rem, min(6.4vw, 11vh), 8rem); }
 .toast-card .editorial-body { margin-top: 1.4vh; font-size: clamp(1.5rem, min(3.4vw, 6vh), 4.2rem); color: var(--goldenrod); }
+@media (orientation: landscape) and (max-height: 520px) {
+  .toast-card #toast-art { height: 77vh; top: 37%; }
+  .toast-card .editorial-content { top: 62vh; }
+  .toast-card .editorial-headline { font-size: min(4.5vw, 7.5vh); }
+  .toast-card .editorial-body { font-size: min(2.8vw, 5vh); }
+}
 
 /* Final ten: dial, digit and rings share a center; the cheer has its own band.
    44.9% is the dial's center in art-motion.js (y 101 of 225). */

@@ -252,10 +252,16 @@ async function verifyPlayer(page) {
         src: media.getAttribute('src')
       };
     });
-  const slots = await page.evaluate(() => SHOW_SLOTS.map(row => row.landmarkId || row.editorialId));
-  for (const [index, id] of slots.entries()) {
-    if (!id) continue;
-    await jump(285 - index * 24);
+  const slots = await page.evaluate(() => {
+    let remaining = 300;
+    return SHOW_SLOTS.map(slot => {
+      remaining -= 6 + slot.duration;
+      return { id: slot.landmarkId || slot.editorialId, time: remaining + slot.duration / 2 };
+    });
+  });
+  for (const { id, time } of slots) {
+    if (!id || id === 'concerts') continue;
+    await jump(time);
     const state = await view();
     assert.equal(state.src, 'assets/' + id + '.jpg');
     assert.ok(state.opaque && state.matches && !state.original, id + ' missed its canvas or changed framing');
@@ -285,7 +291,7 @@ async function verifyPlayer(page) {
   await jump(285);
   const short = await snapshot();
   const shift = difference(long, short);
-  assert.ok(shift > 5, 'stale 30-second camera position on 18-second card. Pixel delta ' + shift);
+  assert.ok(shift > 5, 'stale 30-second camera position on 14-second card. Pixel delta ' + shift);
   await jump(21600 - 15 - 9);
   const replay = difference(long, await snapshot());
   assert.ok(replay < 0.5, 'same long shot did not replay in the same place. Pixel delta ' + replay);
@@ -304,7 +310,7 @@ async function verifyPlayer(page) {
   console.log('PASS All clock lengths and both feature lengths seek to the intended camera position');
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  for (const s of [23, 285, 117]) {
+  for (const s of [23, 285, 107]) {
     await jump(s);
     const state = await view();
     assert.ok(!state.visible && state.original, 'reduced-motion fallback');
@@ -330,7 +336,7 @@ async function verifyPlayer(page) {
     URL.revokeObjectURL(customAssets.landmarks.houston);
     customAssets.landmarks.houston = null;
   });
-  await jump(189);
+  await jump(199);
   await jump(285);
   assert.equal((await view()).visible, false, 'missing landmark retained a stale canvas');
   console.log('PASS Reduced motion, portrait artwork, replacement video and missing artwork use their fallbacks');
@@ -370,12 +376,12 @@ async function verifyPlayer(page) {
         Object.keys(customAssets.landmarks).length === 5 &&
         Object.keys(customAssets.editorial).length === 4
     );
-    const keys = await page.evaluate(() => [
-      ...Object.keys(customAssets.landmarks),
-      ...Object.keys(customAssets.editorial)
-    ]);
-    for (const key of keys.concat(films)) {
-      const stats = await page.evaluate(inspectFrames, { key, duration: films.includes(key) ? 10 : 18 });
+    const prints = await page.evaluate(() => SHOW_SLOTS
+      .filter(s => s.landmarkId || customAssets.editorial[s.editorialId])
+      .map(s => ({ key: s.landmarkId || s.editorialId, duration: s.duration })));
+    assert.equal(prints.length, 9);
+    for (const { key, duration } of prints.concat(films.map(key => ({ key, duration: 10 })))) {
+      const stats = await page.evaluate(inspectFrames, { key, duration });
       assert.ok(stats.cameras && stats.replay === 0, key + ' does not seek consistently');
       assert.ok(
         stats.parallax > 20 && stats.middle > 0.07 && stats.foreground > 0.07,

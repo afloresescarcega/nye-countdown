@@ -55,16 +55,20 @@
     print('sanantonio', 'San Antonio, all lit up.'), starbase
   ];
 
-  // One pass from T-300 to T-60. Order is unchanged; only the toast moved out.
+  // Eleven 6-second clock breaks and 174 seconds of features fill T-300 to T-60.
+  // Give the two concert dates more reading time than the single-line landmarks.
+  const finalClock = 6;
+  const durations = { landmark: 14, editorial: 18, leadup: 12 };
   const final = [
     print('houston', 'Houston, we’re up next.'), artemis,
     print('spacecenter', 'Houston, we have a new year.'), worldcup,
-    print('dallas', 'A little sparkle from Dallas.'), midterms,
+    print('dallas', 'A little sparkle from Dallas.'), concerts, midterms,
     print('austin', 'Goodnight, 2026. Love, Austin.'), starbase,
     print('sanantonio', 'San Antonio, all lit up.'),
     ask('Find your glass. Find your people.', 'The toast is right before the final ten.')
-  ];
+  ].map(slot => ({ ...slot, duration: slot === concerts ? 20 : durations[slot.type] }));
   const toast = { type: 'editorial', editorialId: null, date: '',
+    start: 18, contact: 12, end: 10,
     headline: 'Here’s to 2027, Houston.', body: 'Glasses up.' };
 
   // Every phase opens on the clock at its anchor (seconds before midnight).
@@ -72,6 +76,25 @@
     if (rem > EVENING) return { slots: ahead, anchor: EVENING };
     if (rem > LAST_HOUR) return { slots: evening, anchor: EVENING };
     return { slots: lastHour, anchor: LAST_HOUR };
+  }
+
+  // Work from time remaining so seeks, replay and late joins use the same frame.
+  function featureAt(rem) {
+    if (rem > 300) {
+      const { slots, anchor } = leadUp(rem);
+      const clock = 15, duration = 30;
+      const cycle = clock + duration;
+      const period = cycle * slots.length;
+      const elapsed = ((anchor - rem) % period + period) % period;
+      const index = Math.floor(elapsed / cycle);
+      return { slot: slots[index], index, phase: elapsed % cycle, clock, duration };
+    }
+    let phase = 300 - rem;
+    for (const [index, slot] of final.entries()) {
+      const length = finalClock + slot.duration;
+      if (phase < length) return { slot, index, phase, clock: finalClock, duration: slot.duration };
+      phase -= length;
+    }
   }
 
   function subtitle(rem) {
@@ -100,5 +123,5 @@
     return [...cities.slice(start, start + 4), cities.at(-1)];
   }
 
-  window.showSchedule = { final, toast, leadUp, subtitle, cities, midnightRows };
+  window.showSchedule = { final, toast, featureAt, leadUp, subtitle, cities, midnightRows };
 })();
