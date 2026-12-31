@@ -244,13 +244,6 @@
       pointer-events: none;
     }
 
-    .mini-dot {
-      width: 9px;
-      height: 9px;
-      border-radius: 50%;
-      background: var(--terracotta);
-    }
-
     .mini-label {
       font-size: 11px;
       font-weight: 700;
@@ -511,21 +504,6 @@
     /* Stage F: Midnight Celebration */
     .midnight-inner {
       text-align: center;
-      max-width: 1040px;
-    }
-
-
-    .midnight-title {
-      margin: 0;
-      font-size: clamp(3rem, 8.8vw, 7.2rem);
-      font-weight: 800;
-      line-height: 1.04;
-      color: var(--cream);
-      text-shadow: 0 8px 0 rgba(212, 92, 54, 0.5), 0 18px 60px rgba(0, 0, 0, 0.75);
-    }
-
-    .midnight-year {
-      color: var(--goldenrod);
     }
 
     .midnight-city {
@@ -845,8 +823,6 @@
     .shockwave-ring { border-width: 6px; box-shadow: none; }
     .shockwave-ring.echo { border-color: var(--terracotta); animation-delay: 0.15s; animation-fill-mode: both; }
     .digit-pop { animation: digitPop 0.5s cubic-bezier(0.16,1,0.3,1); }
-    .midnight-title { font-size: clamp(2.5rem, 7vw, 6rem); font-weight: 400; }
-    .midnight-year { font-size: 1.5em; }
     .midnight-city { letter-spacing: 0; text-transform: none; }
     #stage-midnight.active { animation: midnight-bloom 1.5s ease-out; }
     @keyframes midnight-bloom { from { background-color: rgba(234,179,70,0.45); } to { background-color: transparent; } }
@@ -868,7 +844,6 @@
     }
     @media (max-height: 640px) {
       #stage-midnight { padding-bottom: 15vh; }
-      .midnight-title { font-size: clamp(2rem, 7vw, 10vh); }
     }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation: none !important; transition: none !important; }
@@ -904,7 +879,6 @@
 
   <!-- 3. CORNER MINI-COUNTDOWN BADGE -->
   <div id="mini-clock-badge" class="retro-panel">
-    <span class="mini-dot"></span>
     <div>
       <div class="mini-label">To 2027 • Houston</div>
       <div id="mini-clock-digits" class="mini-digits tabular-nums">00:04:48</div>
@@ -942,19 +916,31 @@
         <div id="editorial-media-pane" class="editorial-media-pane hidden">
           <img id="editorial-custom-img" src="assets/artemis.jpg" alt="Illustrated Artemis II lunar flight" />
         </div>
-        <div id="concert-photos">
-          <img src="assets/rahman-jones-hall.jpg" alt="A. R. Rahman with the Houston Symphony on the Jones Hall stage" />
-          <img src="assets/ghoshal-smart-financial-centre.jpg" alt="Shreya Ghoshal singing under the stage lights at Smart Financial Centre" />
-        </div>
         <div class="editorial-content">
           <h2 id="editorial-headline" class="editorial-headline font-display">Humanity Returns to the Moon.</h2>
           <p id="editorial-body" class="editorial-body"></p>
           <p id="editorial-date" class="story-date"></p>
-          <div id="second-concert">
-            <p class="editorial-body"></p>
-            <p class="story-date"></p>
-          </div>
         </div>
+      </div>
+      <!-- Each photo carries its own artist, venue and date, filled from show-schedule.js. -->
+      <div id="concerts" hidden>
+        <h2 class="editorial-headline font-display"></h2>
+        <figure>
+          <img src="assets/rahman-jones-hall.jpg" alt="A. R. Rahman with the Houston Symphony on the Jones Hall stage" />
+          <figcaption>
+            <p class="concert-artist font-display"></p>
+            <p class="concert-venue"></p>
+            <p class="story-date"></p>
+          </figcaption>
+        </figure>
+        <figure>
+          <img src="assets/ghoshal-smart-financial-centre.jpg" alt="Shreya Ghoshal singing under the stage lights at Smart Financial Centre" />
+          <figcaption>
+            <p class="concert-artist font-display"></p>
+            <p class="concert-venue"></p>
+            <p class="story-date"></p>
+          </figcaption>
+        </figure>
       </div>
     </div>
   </section>
@@ -994,7 +980,7 @@
   <!-- 9. STAGE F: MIDNIGHT CELEBRATION -->
   <section id="stage-midnight" class="stage-layer" style="pointer-events:none;">
     <div class="midnight-inner">
-      <h1 class="midnight-title font-display">Happy New Year,<br />Houston.<br /><span class="midnight-year">2027</span></h1>
+      <h1 class="midnight-title font-display"><span class="midnight-greeting">Happy&nbsp;New&nbsp;Year, Houston.</span> <span class="midnight-year tabular-nums">2027</span></h1>
       <p class="midnight-city">
         Here’s to all of us.
         <span class="midnight-credit">Made by Alex and Mishaal</span>
@@ -1669,15 +1655,23 @@
     const elScrubber = document.getElementById('show-scrubber');
     const elMotionVideo = document.getElementById('motion-video');
 
+    function showMiniClock(name) {
+      // In the last hour the midnights card carries Houston's countdown itself.
+      const showMini = name === 'landmark' || name === 'editorial' || name === 'motion' ||
+        (name === 'leadup' && !leadUpCard.countsDown);
+      // Kept while the badge fades out, so it does not jump on the way to the clock.
+      if (showMini) elMiniBadge.classList.toggle('under-scene', name === 'landmark' || name === 'motion');
+      elMiniBadge.style.opacity = showMini ? '1' : '0';
+      elMiniBadge.style.transform = showMini ? 'translateY(0)' : 'translateY(16px)';
+    }
+
     function switchStage(name) {
       if (currentStage === name) return;
       currentStage = name;
       document.body.dataset.stage = name;
       Object.entries(stages).forEach(([k, el]) => el.classList.toggle('active', k === name));
 
-      const showMini = (name === 'landmark' || name === 'editorial' || name === 'motion' || name === 'leadup');
-      elMiniBadge.style.opacity = showMini ? '1' : '0';
-      elMiniBadge.style.transform = showMini ? 'translateY(0)' : 'translateY(16px)';
+      showMiniClock(name);
 
       if (name !== 'motion') {
         elMotionVideo.pause();
@@ -1731,12 +1725,19 @@
     }
 
     function showEditorialSlot(slot) {
-      const [first, second] = slot.shows || [slot];
-      document.getElementById('editorial-headline').textContent = slot.headline;
-      document.getElementById('editorial-body').textContent = first.body;
-      document.getElementById('editorial-date').textContent = first.date;
-      document.querySelector('#second-concert .editorial-body').textContent = second?.body || '';
-      document.querySelector('#second-concert .story-date').textContent = second?.date || '';
+      const concerts = document.getElementById('concerts');
+      concerts.hidden = !slot.shows;
+      if (slot.shows) {
+        concerts.querySelector('h2').textContent = slot.headline;
+        concerts.querySelectorAll('figcaption').forEach((caption, i) => {
+          const { artist, venue, date } = slot.shows[i];
+          [artist, venue, date].forEach((text, line) => { caption.children[line].textContent = text; });
+        });
+      } else {
+        document.getElementById('editorial-headline').textContent = slot.headline;
+        document.getElementById('editorial-body').textContent = slot.body;
+        document.getElementById('editorial-date').textContent = slot.date;
+      }
 
       // Optional real photo or poster pane for 2026 milestones
       const layoutEl = document.getElementById('editorial-layout');
@@ -1745,8 +1746,8 @@
       const editorialAsset = slot.editorialId ? customAssets.editorial[slot.editorialId] : null;
 
       document.getElementById('toast-art').hidden = Boolean(slot.editorialId);
-      layoutEl.classList.toggle('concerts', Boolean(slot.shows));
-      layoutEl.classList.toggle('has-media', Boolean(editorialAsset || slot.shows));
+      layoutEl.classList.toggle('hidden', Boolean(slot.shows));
+      layoutEl.classList.toggle('has-media', Boolean(editorialAsset));
       mediaPane.classList.toggle('hidden', !editorialAsset);
       if (editorialAsset) {
         mediaImg.src = editorialAsset;
@@ -1756,6 +1757,7 @@
 
       const container = document.getElementById('editorial-card-container');
       container.classList.toggle('toast-card', !slot.editorialId);
+      container.classList.toggle('concerts-card', Boolean(slot.shows));
       container.classList.remove('card-rise');
       void container.offsetWidth;
       if (!simPaused) container.classList.add('card-rise');
@@ -1766,6 +1768,7 @@
     function showLeadUpSlot(slot, now) {
       leadUpCard.show(slot, now);
       switchStage('leadup');
+      showMiniClock('leadup'); // a seek can swap one lead-up card for another
     }
 
     function showMotionSequence(idx, title, subtitle, offset = 0) {

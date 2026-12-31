@@ -18,8 +18,8 @@
   const concerts = {
     type: 'editorial', editorialId: 'concerts', headline: 'Two Texas stages.',
     shows: [
-      { body: 'A. R. Rahman played Houston’s Jones Hall.', date: 'July 24–25, 2026' },
-      { body: 'Shreya Ghoshal sang at Sugar Land’s Smart Financial Centre.', date: 'September 18, 2026' }
+      { artist: 'A. R. Rahman', venue: 'Jones Hall, Houston', date: 'July 24–25, 2026' },
+      { artist: 'Shreya Ghoshal', venue: 'Smart Financial Centre, Sugar Land', date: 'September 18, 2026' }
     ]
   };
   const midterms = story('midterms', 'November 3, 2026', '9.8 million voices.',
